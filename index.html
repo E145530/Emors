@@ -1105,12 +1105,6 @@
             font-weight: 500;
         }
 
-        .badge-version {
-            background-color: rgba(16, 185, 129, 0.2);
-            border-color: rgba(16, 185, 129, 0.4);
-            color: #a7f3d0;
-        }
-
         .card-actions {
             display: flex;
             gap: 6px;
@@ -1349,14 +1343,6 @@
                     <!-- Filter -->
                     <div class="nav-panel active" id="panel-filters" role="tabpanel" aria-labelledby="tab-filters">
                         <div class="filter-grid">
-                            <select id="versionFilter">
-                                <option value="ALL">All Versions</option>
-                            </select>
-
-                            <select id="categoryFilter">
-                                <option value="ALL">All Categories</option>
-                            </select>
-
                             <select id="tagFilter">
                                 <option value="ALL">All Variation Tags</option>
                             </select>
@@ -1376,8 +1362,6 @@
                         <div class="nav-actions">
                             <button class="btn-secondary nav-action" id="bulkEditBtn" onclick="bulkEditOCs()"><span class="nav-ico" aria-hidden="true">✏️</span><span class="nav-label">Bulk Edit Selected (0)</span></button>
                             <button class="btn-danger nav-action" id="deleteSelectedBtn" onclick="deleteSelectedOCs()"><span class="nav-ico" aria-hidden="true">🗑️</span><span class="nav-label">Delete Selected (0)</span></button>
-                            <button class="btn-secondary nav-action" onclick="renameCategory()"><span class="nav-ico" aria-hidden="true">🏷️</span><span class="nav-label">Rename Category</span></button>
-                            <button class="btn-secondary nav-action" onclick="renameVersion()"><span class="nav-ico" aria-hidden="true">🔖</span><span class="nav-label">Rename Version</span></button>
                         </div>
                     </div>
 
@@ -1485,7 +1469,7 @@
 
         <div class="guide-section">
             <h4>➕ Add Your OC Codes</h4>
-            <p>Unfold the menu, scroll down, and click "+Add New OC" and paste your online/offline code there. You can also add the OC design version, OC category, and OC tags.</p>
+            <p>Unfold the menu, scroll down, and click "+Add New OC" and paste your online/offline code there. You can also add OC tags.</p>
         </div>
 
         <div class="guide-section">
@@ -1733,20 +1717,6 @@
             <option value="scale-down">Scale Down</option>
         </select>
 
-        <label for="inputVersion">Design Version:</label>
-        <select id="inputVersionSelect" onchange="handleCustomSelectChange(this, 'inputVersion')">
-            <option value="OC TEMPLATE">OC TEMPLATE</option>
-            <option value="NEW_CUSTOM">+ Add Custom Version...</option>
-        </select>
-        <input type="text" id="inputVersion" placeholder="Type new version..." style="margin-top: 6px; display: none;">
-
-        <label for="inputCategory">Category / Association:</label>
-        <select id="inputCategorySelect" onchange="handleCustomSelectChange(this, 'inputCategory')">
-            <option value="Base Templates">Base Templates</option>
-            <option value="NEW_CUSTOM">+ Add Custom Category...</option>
-        </select>
-        <input type="text" id="inputCategory" placeholder="Type new category..." style="margin-top: 6px; display: none;">
-
         <label for="inputTags">Variation Tags (comma-separated):</label>
         <select id="inputTagSelect" onchange="appendSelectedTag(this)">
             <option value="">-- Choose Existing Tag to Add --</option>
@@ -1854,14 +1824,12 @@
     let themeSettings = JSON.parse(localStorage.getItem("gacha_theme")) || PRESET_THEMES.default;
     let layoutSettings = JSON.parse(localStorage.getItem("gacha_layout")) || DEFAULT_LAYOUT;
     let editingIndex = null;
-    let currentExplorerPath = { version: null, category: null, tag: null };
+    let currentExplorerPath = { tag: null };
 
     let selectedIndices = new Set();
 
     const ocGrid = document.getElementById("ocGrid");
     const searchInput = document.getElementById("searchInput");
-    const versionFilter = document.getElementById("versionFilter");
-    const categoryFilter = document.getElementById("categoryFilter");
     const tagFilter = document.getElementById("tagFilter");
     const imageFilter = document.getElementById("imageFilter");
     const statsDisplay = document.getElementById("statsDisplay");
@@ -2018,7 +1986,7 @@
 
     function activeFilterCount() {
         let n = 0;
-        [versionFilter, categoryFilter, tagFilter, imageFilter].forEach(sel => { if (sel.value !== "ALL") n++; });
+        [tagFilter, imageFilter].forEach(sel => { if (sel.value !== "ALL") n++; });
         if (searchInput.value.trim()) n++;
         return n;
     }
@@ -2062,7 +2030,7 @@
     }
 
     function clearFilters() {
-        [versionFilter, categoryFilter, tagFilter, imageFilter].forEach(sel => { sel.value = "ALL"; });
+        [tagFilter, imageFilter].forEach(sel => { sel.value = "ALL"; });
         searchInput.value = "";
         render();
     }
@@ -2221,7 +2189,7 @@
         m.font = `700 56px ${SHARE_FONT}`;
         const nameLines = wrapLines(m, oc.name || "Unnamed OC", contentW, 2);
 
-        const badges = [{ text: "🏷️ " + (oc.version || "OC TEMPLATE"), kind: "ver" }, { text: "📂 " + (oc.category || "General"), kind: "cat" }];
+        const badges = [];
         (oc.tags || []).slice(0, 8).forEach(t => badges.push({ text: `${getTagEmoji(t)} ${t}`, kind: "tag" }));
         m.font = `600 24px ${SHARE_FONT}`;
         const rows = [];
@@ -2300,7 +2268,7 @@
             let x = contentX;
             r.forEach(b => {
                 roundRectPath(ctx, x, y, b.w, 44, 22);
-                ctx.fillStyle = b.kind === "tag" ? c.accent : b.kind === "ver" ? "rgba(46,204,113,0.22)" : "rgba(255,255,255,0.12)";
+                ctx.fillStyle = b.kind === "tag" ? c.accent : "rgba(255,255,255,0.12)";
                 ctx.fill();
                 ctx.fillStyle = b.kind === "tag" ? "#ffffff" : c.text;
                 ctx.fillText(b.text, x + 18, y + 31);
@@ -2380,8 +2348,6 @@
     async function buildShareLink(oc) {
         const notes = [];
         const data = { n: oc.name, c: oc.code };
-        if (oc.version) data.v = oc.version;
-        if (oc.category) data.g = oc.category;
         if (oc.tags && oc.tags.length) data.t = oc.tags;
         if (oc.imageFit) data.f = oc.imageFit;
         if (/^https?:\/\//i.test(oc.image || "")) data.i = oc.image;
@@ -2428,8 +2394,6 @@
                 offlineCode: typeof d.o === "string" ? d.o.replace(/[<>]/g, "").trim().slice(0, 2000) : "",
                 image: cleanShareUrl(d.i),
                 imageFit: d.f === "contain" ? "contain" : "cover",
-                version: cleanShareText(d.v, 40),
-                category: cleanShareText(d.g, 40),
                 tags: Array.isArray(d.t) ? d.t.slice(0, 10).map(t => cleanShareText(t, 30)).filter(Boolean) : []
             };
             return oc.name && oc.code ? oc : null;
@@ -2597,47 +2561,17 @@
     }
 
     function updateDropdowns() {
-        const currentCat = categoryFilter.value;
-        const currentVer = versionFilter.value;
         const currentTag = tagFilter.value;
 
-        const categories = [...new Set(ocs.map(o => o.category).filter(Boolean))].sort();
         const tags = [...new Set(ocs.flatMap(o => o.tags || []).filter(Boolean))].sort();
-        const versions = [...new Set(ocs.map(o => o.version).filter(Boolean))].sort();
-
-        categoryFilter.innerHTML = '<option value="ALL">All Categories</option>' + 
-            categories.map(c => `<option value="${c}">${c}</option>`).join('');
 
         tagFilter.innerHTML = '<option value="ALL">All Variation Tags</option>' + 
             tags.map(t => `<option value="${t}">${t}</option>`).join('');
 
-        versionFilter.innerHTML = '<option value="ALL">All Versions</option>' + 
-            versions.map(v => `<option value="${v}">${v}</option>`).join('');
-
-        if (categories.includes(currentCat)) categoryFilter.value = currentCat;
-        if (versions.includes(currentVer)) versionFilter.value = currentVer;
         if (tags.includes(currentTag)) tagFilter.value = currentTag;
-
-        const verSelect = document.getElementById("inputVersionSelect");
-        verSelect.innerHTML = versions.map(v => `<option value="${v}">${v}</option>`).join('') + '<option value="NEW_CUSTOM">+ Add Custom Version...</option>';
-        
-        const catSelect = document.getElementById("inputCategorySelect");
-        catSelect.innerHTML = categories.map(c => `<option value="${c}">${c}</option>`).join('') + '<option value="NEW_CUSTOM">+ Add Custom Category...</option>';
 
         const tagSelect = document.getElementById("inputTagSelect");
         tagSelect.innerHTML = '<option value="">-- Choose Existing Tag to Add --</option>' + tags.map(t => `<option value="${t}">${t}</option>`).join('');
-    }
-
-    function handleCustomSelectChange(selectEl, inputId) {
-        const inputEl = document.getElementById(inputId);
-        if (selectEl.value === "NEW_CUSTOM") {
-            inputEl.style.display = "block";
-            inputEl.value = "";
-            inputEl.focus();
-        } else {
-            inputEl.style.display = "none";
-            inputEl.value = selectEl.value;
-        }
     }
 
     function appendSelectedTag(selectEl) {
@@ -2649,40 +2583,6 @@
             inputTags.value = currentTags.join(', ');
         }
         selectEl.value = "";
-    }
-
-    function renameCategory() {
-        const categories = [...new Set(ocs.map(o => o.category).filter(Boolean))].sort();
-        if (!categories.length) return alert("No categories found.");
-
-        const oldCat = prompt(`Enter existing category to rename:\n\nAvailable: ${categories.join(', ')}`);
-        if (!oldCat || !categories.includes(oldCat)) return;
-
-        const newCat = prompt(`Enter new category name for "${oldCat}":`);
-        if (!newCat || !newCat.trim()) return;
-
-        ocs.forEach(oc => { if (oc.category === oldCat) oc.category = newCat.trim(); });
-        saveToLocalStorage();
-        updateDropdowns();
-        render();
-        alert(`Renamed category "${oldCat}" to "${newCat.trim()}". (Saved locally)`);
-    }
-
-    function renameVersion() {
-        const versions = [...new Set(ocs.map(o => o.version).filter(Boolean))].sort();
-        if (!versions.length) return alert("No versions found.");
-
-        const oldVer = prompt(`Enter existing version to rename:\n\nAvailable: ${versions.join(', ')}`);
-        if (!oldVer || !versions.includes(oldVer)) return;
-
-        const newVer = prompt(`Enter new version name for "${oldVer}":`);
-        if (!newVer || !newVer.trim()) return;
-
-        ocs.forEach(oc => { if (oc.version === oldVer) oc.version = newVer.trim(); });
-        saveToLocalStorage();
-        updateDropdowns();
-        render();
-        alert(`Renamed version "${oldVer}" to "${newVer.trim()}". (Saved locally)`);
     }
 
     function toggleActionMenu(event, btn) {
@@ -2742,8 +2642,6 @@
                     <h2 style="margin: 0; font-size: 24px; color: var(--text-main);">${oc.name}</h2>
                     
                     <div class="badge-container">
-                        <span class="badge badge-version">🏷️ ${oc.version || 'OC TEMPLATE'}</span>
-                        <span class="badge">📂 ${oc.category || 'General'}</span>
                         ${(oc.tags || []).map(t => `<span class="badge" style="background:var(--accent); color:#ffffff;">${getTagEmoji(t)}${t}</span>`).join('')}
                     </div>
 
@@ -2859,8 +2757,6 @@
                     </div>
                     ${offlineBarHTML}
                     <div class="badge-container">
-                        <span class="badge badge-version">🏷️ ${oc.version || 'OC TEMPLATE'}</span>
-                        <span class="badge">📂 ${oc.category || 'General'}</span>
                         ${(oc.tags || []).map(t => `<span class="badge" style="background:var(--accent); color:#ffffff;">${getTagEmoji(t)}${t}</span>`).join('')}
                     </div>
                 </div>
@@ -2874,37 +2770,18 @@
         if (el) el.classList.toggle('collapsed');
     }
 
-    function openExplorerVersion(verName) {
-        currentExplorerPath = { version: verName, category: null, tag: null };
-        render();
-    }
-
-    function openExplorerCategory(catName) {
-        currentExplorerPath.category = catName;
-        currentExplorerPath.tag = null;
-        render();
-    }
-
     function openExplorerTag(tagName) {
         currentExplorerPath.tag = tagName;
         render();
     }
 
     function navigateExplorerUp() {
-        if (currentExplorerPath.tag !== null) {
-            currentExplorerPath.tag = null;
-        } else if (currentExplorerPath.category !== null) {
-            currentExplorerPath.category = null;
-        } else if (currentExplorerPath.version !== null) {
-            currentExplorerPath.version = null;
-        }
+        currentExplorerPath.tag = null;
         render();
     }
 
     function getFilteredOCs() {
         const searchVal = searchInput.value.toLowerCase();
-        const verVal = versionFilter.value;
-        const catVal = categoryFilter.value;
         const tagVal = tagFilter.value;
         const imgVal = imageFilter ? imageFilter.value : "ALL";
 
@@ -2913,8 +2790,6 @@
                                   (oc.code && oc.code.toLowerCase().includes(searchVal)) ||
                                   (oc.offlineCode && oc.offlineCode.toLowerCase().includes(searchVal)) ||
                                   (oc.tags && oc.tags.some(t => t.toLowerCase().includes(searchVal)));
-            const matchesVer = verVal === "ALL" || oc.version === verVal;
-            const matchesCat = catVal === "ALL" || oc.category === catVal;
             const matchesTag = tagVal === "ALL" || (oc.tags && oc.tags.includes(tagVal));
 
             const hasImage = Boolean(oc.image && oc.image.trim() !== "");
@@ -2922,7 +2797,7 @@
                               (imgVal === "HAS_IMAGE" && hasImage) || 
                               (imgVal === "NO_IMAGE" && !hasImage);
 
-            return matchesSearch && matchesVer && matchesCat && matchesTag && matchesImg;
+            return matchesSearch && matchesTag && matchesImg;
         });
     }
 
@@ -2949,107 +2824,40 @@
 
             const hierarchy = {};
             filtered.forEach(oc => {
-                const ver = oc.version || 'Unassigned Version';
-                const cat = oc.category || 'Uncategorized';
                 const tagList = oc.tags && oc.tags.length > 0 ? oc.tags : ['Untagged'];
-
-                if (!hierarchy[ver]) hierarchy[ver] = {};
-                if (!hierarchy[ver][cat]) hierarchy[ver][cat] = {};
-
                 tagList.forEach(tag => {
-                    if (!hierarchy[ver][cat][tag]) hierarchy[ver][cat][tag] = [];
-                    hierarchy[ver][cat][tag].push(oc);
+                    if (!hierarchy[tag]) hierarchy[tag] = [];
+                    hierarchy[tag].push(oc);
                 });
             });
 
-            if (currentExplorerPath.version === null) {
-                const versions = Object.keys(hierarchy);
+            if (currentExplorerPath.tag === null) {
+                const tags = Object.keys(hierarchy);
                 ocGrid.innerHTML = `
                     <div class="explorer-bar">
-                        <span>🏷️ Directory Root / Versions (${versions.length} Version Folders)</span>
+                        <span>🔖 Directory Root / Tags (${tags.length} Tag Folders)</span>
                     </div>
-                    ${versions.map(v => {
-                        let totalInVer = 0;
-                        Object.values(hierarchy[v]).forEach(catObj => {
-                            Object.values(catObj).forEach(tagList => { totalInVer += tagList.length; });
-                        });
-                        return `
-                            <div class="folder-row" onclick="openExplorerVersion('${v}')">
-                                <span style="display:flex; align-items:center; gap:10px;">
-                                    <span style="font-size:20px;">🏷️️</span> <strong>${v}</strong>
-                                </span>
-                                <span class="stats">${totalInVer} item(s) ➔</span>
-                            </div>
-                        `;
-                    }).join('')}
+                    ${tags.map(t => `
+                        <div class="folder-row" onclick="openExplorerTag('${t}')">
+                            <span style="display:flex; align-items:center; gap:10px;">
+                                <span style="font-size:20px;">🔖</span> <strong>${t}</strong>
+                            </span>
+                            <span class="stats">${hierarchy[t].length} item(s) ➔</span>
+                        </div>
+                    `).join('')}
                 `;
-            } 
-            else if (currentExplorerPath.category === null) {
-                const selectedVer = currentExplorerPath.version;
-                const categories = hierarchy[selectedVer] ? Object.keys(hierarchy[selectedVer]) : [];
-                ocGrid.innerHTML = `
-                    <div class="explorer-bar">
-                        <span>📂 / ${selectedVer} (${categories.length} Category Folders)</span>
-                    </div>
-                    <div class="folder-row folder-row-up" onclick="navigateExplorerUp()">
-                        <span style="display:flex; align-items:center; gap:10px; color:var(--accent);">
-                            <span style="font-size:18px;">⬆️</span> <strong>.. (Back to Versions Root)</strong>
-                        </span>
-                    </div>
-                    ${categories.map(c => {
-                        let totalInCat = 0;
-                        Object.values(hierarchy[selectedVer][c]).forEach(tagList => { totalInCat += tagList.length; });
-                        return `
-                            <div class="folder-row" onclick="openExplorerCategory('${c}')">
-                                <span style="display:flex; align-items:center; gap:10px;">
-                                    <span style="font-size:20px;">📁</span> <strong>${c}</strong>
-                                </span>
-                                <span class="stats">${totalInCat} item(s) ➔</span>
-                            </div>
-                        `;
-                    }).join('')}
-                `;
-            } 
-            else if (currentExplorerPath.tag === null) {
-                const selectedVer = currentExplorerPath.version;
-                const selectedCat = currentExplorerPath.category;
-                const tags = hierarchy[selectedVer] && hierarchy[selectedVer][selectedCat] ? Object.keys(hierarchy[selectedVer][selectedCat]) : [];
-                ocGrid.innerHTML = `
-                    <div class="explorer-bar">
-                        <span>🏷️ / ${selectedVer} / ${selectedCat} (${tags.length} Tag Folders)</span>
-                    </div>
-                    <div class="folder-row folder-row-up" onclick="navigateExplorerUp()">
-                        <span style="display:flex; align-items:center; gap:10px; color:var(--accent);">
-                            <span style="font-size:18px;">⬆️</span> <strong>.. (Back to Category Level)</strong>
-                        </span>
-                    </div>
-                    ${tags.map(t => {
-                        const totalInTag = hierarchy[selectedVer][selectedCat][t].length;
-                        return `
-                            <div class="folder-row" onclick="openExplorerTag('${t}')">
-                                <span style="display:flex; align-items:center; gap:10px;">
-                                    <span style="font-size:20px;">🔖</span> <strong>${t}</strong>
-                                </span>
-                                <span class="stats">${totalInTag} item(s) ➔</span>
-                            </div>
-                        `;
-                    }).join('')}
-                `;
-            } 
+            }
             else {
-                const selectedVer = currentExplorerPath.version;
-                const selectedCat = currentExplorerPath.category;
                 const selectedTag = currentExplorerPath.tag;
-                const folderItems = (hierarchy[selectedVer] && hierarchy[selectedVer][selectedCat] && hierarchy[selectedVer][selectedCat][selectedTag]) || [];
-                const uniqueOCs = Array.from(new Set(folderItems));
+                const uniqueOCs = Array.from(new Set(hierarchy[selectedTag] || []));
 
                 ocGrid.innerHTML = `
                     <div class="explorer-bar">
-                        <span>📄 / ${selectedVer} / ${selectedCat} / ${selectedTag} (${uniqueOCs.length} OCs)</span>
+                        <span>📄 / ${selectedTag} (${uniqueOCs.length} OCs)</span>
                     </div>
                     <div class="folder-row folder-row-up" onclick="navigateExplorerUp()">
                         <span style="display:flex; align-items:center; gap:10px; color:var(--accent);">
-                            <span style="font-size:18px;">⬆️</span> <strong>.. (Back to Tag Level)</strong>
+                            <span style="font-size:18px;">⬆️</span> <strong>.. (Back to Tags Root)</strong>
                         </span>
                     </div>
                     <div class="card-grid" style="margin-top:10px;">
@@ -3063,72 +2871,28 @@
 
             const hierarchy = {};
             filtered.forEach(oc => {
-                const ver = oc.version || 'Unassigned Version';
-                const cat = oc.category || 'Uncategorized';
                 const tagList = oc.tags && oc.tags.length > 0 ? oc.tags : ['Untagged'];
-
-                if (!hierarchy[ver]) hierarchy[ver] = {};
-                if (!hierarchy[ver][cat]) hierarchy[ver][cat] = {};
-
                 tagList.forEach(tag => {
-                    if (!hierarchy[ver][cat][tag]) hierarchy[ver][cat][tag] = [];
-                    hierarchy[ver][cat][tag].push(oc);
+                    if (!hierarchy[tag]) hierarchy[tag] = [];
+                    hierarchy[tag].push(oc);
                 });
             });
 
-            let verIdx = 0;
-            ocGrid.innerHTML = Object.keys(hierarchy).map(verName => {
-                verIdx++;
-                const categoriesObj = hierarchy[verName];
+            let tagIdx = 0;
+            ocGrid.innerHTML = Object.keys(hierarchy).map(tagName => {
+                tagIdx++;
+                const ocsList = Array.from(new Set(hierarchy[tagName]));
 
-                let catIdx = 0;
-                const categoriesHTML = Object.keys(categoriesObj).map(catName => {
-                    catIdx++;
-                    const tagsObj = categoriesObj[catName];
-
-                    let tagIdx = 0;
-                    const tagsHTML = Object.keys(tagsObj).map(tagName => {
-                        tagIdx++;
-                        const ocsList = Array.from(new Set(tagsObj[tagName]));
-
-                        const ocPillsHTML = ocsList.map(oc => {
-                            const realIdx = ocs.indexOf(oc);
-                            const imgSrc = oc.image || PH_THUMB;
-                            return `
-                                <div class="tree-child-node">
-                                    <div class="tree-leaf-pill">
-                                        <img src="${imgSrc}" style="width: 26px; height: 26px; border-radius: 50%; object-fit: cover; cursor: pointer; border: 1px solid var(--accent);" onclick="openFullscreenOC(${realIdx})" title="Click to view full screen" onerror="this.onerror=null; this.src=PH_THUMB">
-                                        <strong style="cursor: pointer;" onclick="openFullscreenOC(${realIdx})" title="Click to view full screen">${oc.name}</strong> 
-                                        <span style="font-family:monospace; color:#38bdf8; cursor:pointer;" onclick="copyCode('${oc.code}')" title="Copy online code">${oc.code}</span>
-                                        ${oc.offlineCode ? `<button class="btn-secondary" style="padding: 2px 8px; font-size: 10px;" onclick="copyOfflineCode(${realIdx}, event)" title="Copy offline code">📋 Copy Offline</button>` : ''}
-                                    </div>
-                                </div>
-                            `;
-                        }).join('');
-
-                        return `
-                            <div class="tree-child-node">
-                                <div class="tree-branch-group" style="width: 100%;">
-                                    <div class="tree-tag-node" onclick="toggleTreeBranch('tree-tag-${verIdx}-${catIdx}-${tagIdx}')">
-                                        🔖 ${tagName} (${ocsList.length}) 🔽
-                                    </div>
-                                    <div class="tree-children-container" id="tree-tag-${verIdx}-${catIdx}-${tagIdx}">
-                                        ${ocPillsHTML}
-                                    </div>
-                                </div>
-                            </div>
-                        `;
-                    }).join('');
-
+                const ocPillsHTML = ocsList.map(oc => {
+                    const realIdx = ocs.indexOf(oc);
+                    const imgSrc = oc.image || PH_THUMB;
                     return `
                         <div class="tree-child-node">
-                            <div class="tree-branch-group" style="width: 100%;">
-                                <div class="tree-sub-node" onclick="toggleTreeBranch('tree-cat-${verIdx}-${catIdx}')">
-                                    📁 ${catName} (${Object.keys(tagsObj).length} Tags) 🔽
-                                </div>
-                                <div class="tree-children-container" id="tree-cat-${verIdx}-${catIdx}">
-                                    ${tagsHTML}
-                                </div>
+                            <div class="tree-leaf-pill">
+                                <img src="${imgSrc}" style="width: 26px; height: 26px; border-radius: 50%; object-fit: cover; cursor: pointer; border: 1px solid var(--accent);" onclick="openFullscreenOC(${realIdx})" title="Click to view full screen" onerror="this.onerror=null; this.src=PH_THUMB">
+                                <strong style="cursor: pointer;" onclick="openFullscreenOC(${realIdx})" title="Click to view full screen">${oc.name}</strong> 
+                                <span style="font-family:monospace; color:#38bdf8; cursor:pointer;" onclick="copyCode('${oc.code}')" title="Copy online code">${oc.code}</span>
+                                ${oc.offlineCode ? `<button class="btn-secondary" style="padding: 2px 8px; font-size: 10px;" onclick="copyOfflineCode(${realIdx}, event)" title="Copy offline code">📋 Copy Offline</button>` : ''}
                             </div>
                         </div>
                     `;
@@ -3136,11 +2900,11 @@
 
                 return `
                     <div class="tree-branch-group">
-                        <div class="tree-root-node" onclick="toggleTreeBranch('tree-ver-${verIdx}')">
-                            🏷️ ${verName} (${Object.keys(categoriesObj).length} Categories) 🔽
+                        <div class="tree-root-node" onclick="toggleTreeBranch('tree-tag-${tagIdx}')">
+                            🔖 ${tagName} (${ocsList.length}) 🔽
                         </div>
-                        <div class="tree-children-container" id="tree-ver-${verIdx}">
-                            ${categoriesHTML}
+                        <div class="tree-children-container" id="tree-tag-${tagIdx}">
+                            ${ocPillsHTML}
                         </div>
                     </div>
                 `;
@@ -3160,11 +2924,6 @@
         document.getElementById("inputFile").value = "";
         const modal = document.getElementById("editorModal");
         
-        const verSelect = document.getElementById("inputVersionSelect");
-        const verInput = document.getElementById("inputVersion");
-        const catSelect = document.getElementById("inputCategorySelect");
-        const catInput = document.getElementById("inputCategory");
-
         if (index !== null) {
             document.getElementById("modalTitle").textContent = "Edit OC Code";
             document.getElementById("inputCode").value = ocs[index].code || '';
@@ -3173,26 +2932,6 @@
             document.getElementById("inputImage").value = ocs[index].image || '';
             document.getElementById("inputImageFit").value = ocs[index].imageFit || 'cover';
             
-            if ([...verSelect.options].some(o => o.value === ocs[index].version)) {
-                verSelect.value = ocs[index].version;
-                verInput.style.display = "none";
-                verInput.value = ocs[index].version;
-            } else {
-                verSelect.value = "NEW_CUSTOM";
-                verInput.style.display = "block";
-                verInput.value = ocs[index].version;
-            }
-
-            if ([...catSelect.options].some(o => o.value === ocs[index].category)) {
-                catSelect.value = ocs[index].category;
-                catInput.style.display = "none";
-                catInput.value = ocs[index].category;
-            } else {
-                catSelect.value = "NEW_CUSTOM";
-                catInput.style.display = "block";
-                catInput.value = ocs[index].category;
-            }
-
             document.getElementById("inputTags").value = (ocs[index].tags || []).join(', ');
         } else {
             document.getElementById("modalTitle").textContent = "Add New OC";
@@ -3201,12 +2940,6 @@
             document.getElementById("inputName").value = '';
             document.getElementById("inputImage").value = '';
             document.getElementById("inputImageFit").value = 'cover';
-            verSelect.selectedIndex = 0;
-            verInput.style.display = "none";
-            verInput.value = verSelect.value;
-            catSelect.selectedIndex = 0;
-            catInput.style.display = "none";
-            catInput.value = catSelect.value;
             document.getElementById("inputTags").value = '';
         }
 
@@ -3269,8 +3002,6 @@
         const imageUrlInput = document.getElementById("inputImage").value.trim();
         const fileInput = document.getElementById("inputFile");
         const imageFit = document.getElementById("inputImageFit").value;
-        const version = document.getElementById("inputVersion").value.trim();
-        const category = document.getElementById("inputCategory").value.trim();
         const tags = document.getElementById("inputTags").value.split(',').map(t => t.trim()).filter(Boolean);
 
         if (!code || !name) {
@@ -3285,7 +3016,7 @@
             image = uploadedUrl;
         }
 
-        const newOC = { code, offlineCode, name, image, imageFit, version, category, tags };
+        const newOC = { code, offlineCode, name, image, imageFit, tags };
 
         if (editingIndex !== null) {
             ocs[editingIndex] = newOC;
@@ -3420,14 +3151,10 @@
             return;
         }
 
-        const newVersion = prompt(`[Bulk Edit ${selectedArray.length} OCs]\nEnter new Design Version (or leave blank to keep unchanged):`);
-        const newCategory = prompt(`[Bulk Edit ${selectedArray.length} OCs]\nEnter new Category (or leave blank to keep unchanged):`);
         const newTag = prompt(`[Bulk Edit ${selectedArray.length} OCs]\nEnter a Tag to add to all selected (or leave blank to keep unchanged):`);
 
         selectedArray.forEach(idx => {
             if (ocs[idx]) {
-                if (newVersion && newVersion.trim()) ocs[idx].version = newVersion.trim();
-                if (newCategory && newCategory.trim()) ocs[idx].category = newCategory.trim();
                 if (newTag && newTag.trim()) {
                     if (!ocs[idx].tags) ocs[idx].tags = [];
                     if (!ocs[idx].tags.includes(newTag.trim())) ocs[idx].tags.push(newTag.trim());
@@ -3807,8 +3534,6 @@
                 name: oc.name || '',
                 image: oc.image || '',
                 imageFit: oc.imageFit || 'cover',
-                version: oc.version || 'OC TEMPLATE',
-                category: oc.category || 'Base Templates',
                 tags: Array.isArray(oc.tags) ? oc.tags : []
             }));
             selectedIndices.clear();
@@ -4428,8 +4153,6 @@
         document.getElementById('sync-pull').onclick = pullFromCloud;
 
         searchInput.addEventListener('input', render);
-        versionFilter.addEventListener('change', render);
-        categoryFilter.addEventListener('change', render);
         tagFilter.addEventListener('change', render);
         imageFilter.addEventListener('change', render);
 
