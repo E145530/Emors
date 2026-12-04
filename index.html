@@ -111,6 +111,7 @@
 
         /* Inputs, Textareas, and Dropdowns Base */
         input[type="text"],
+        input[type="email"],
         input[type="password"],
         input[type="url"],
         textarea,
@@ -129,6 +130,7 @@
         }
 
         input[type="text"]::placeholder,
+        input[type="email"]::placeholder,
         input[type="password"]::placeholder,
         input[type="url"]::placeholder,
         textarea::placeholder {
@@ -137,6 +139,7 @@
         }
 
         input[type="text"]:focus,
+        input[type="email"]:focus,
         input[type="password"]:focus,
         input[type="url"]:focus,
         textarea:focus,
@@ -1380,13 +1383,39 @@
                         <div class="filter-grid" id="controlsFilterGrid">
                             <!-- Cloud Sync Panel -->
                             <div class="cloud-sync-panel" id="cloudSyncPanel" style="padding: 10px; background: rgba(0,0,0,0.2); border-radius: 12px; border: 1px solid var(--border-color);">
-                                <h3 style="margin-bottom: 8px; font-size: 15px;">☁ Cloud Sync (JSONBin)</h3>
-                                <input type="text" id="jsonbin-id" placeholder="Enter Bin ID" style="width: 100%; margin-bottom: 6px; box-sizing: border-box;">
+                                <h3 style="margin-bottom: 8px; font-size: 15px;">☁ Cloud Sync</h3>
+                                <form id="acct-signed-out" onsubmit="event.preventDefault(); signInAccount();">
+                                    <input type="email" id="acct-email" placeholder="Email" autocomplete="email" required style="width: 100%; margin-bottom: 6px; box-sizing: border-box;">
+                                    <input type="password" id="acct-password" placeholder="Password (6+ characters)" autocomplete="current-password" minlength="6" required style="width: 100%; margin-bottom: 8px; box-sizing: border-box;">
+                                    <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                                        <button type="submit" class="btn" style="padding: 6px 12px; font-size: 13px;">Sign In</button>
+                                        <button type="button" class="btn" style="padding: 6px 12px; font-size: 13px;" onclick="createAccount()">Create New Database</button>
+                                        <button type="button" class="btn-secondary" style="padding: 6px 12px; font-size: 13px;" onclick="forgotPassword()">Forgot Password</button>
+                                    </div>
+                                </form>
+                                <div id="acct-signed-in" hidden>
+                                    <p id="acct-who" style="margin: 0 0 8px; font-size: 13px; overflow-wrap: anywhere;"></p>
+                                    <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                                        <button type="button" class="btn" style="padding: 6px 12px; font-size: 13px;" onclick="pushToAccount()">Push ⬆</button>
+                                        <button type="button" class="btn" style="padding: 6px 12px; font-size: 13px;" onclick="pullFromAccount()">Pull ⬇️</button>
+                                        <button type="button" class="btn-secondary" style="padding: 6px 12px; font-size: 13px;" onclick="signOutAccount()">Sign Out</button>
+                                    </div>
+                                </div>
+                                <form id="acct-recovery" hidden onsubmit="event.preventDefault(); saveNewPassword();">
+                                    <input type="password" id="acct-new-password" placeholder="New password (6+ characters)" autocomplete="new-password" minlength="6" required style="width: 100%; margin: 8px 0; box-sizing: border-box;">
+                                    <button type="submit" class="btn" style="padding: 6px 12px; font-size: 13px;">Save New Password</button>
+                                </form>
+                                <details id="jsonbin-section" style="margin-top: 10px;">
+                                    <summary style="cursor: pointer; font-size: 13px;">Use JSONBin instead</summary>
+                                    <div style="margin-top: 8px;">
+<input type="text" id="jsonbin-id" placeholder="Enter Bin ID" style="width: 100%; margin-bottom: 6px; box-sizing: border-box;">
                                 <input type="password" id="jsonbin-key" placeholder="Enter Master/Access Key" style="width: 100%; margin-bottom: 8px; box-sizing: border-box;">
                                 <div style="display: flex; gap: 6px; flex-wrap: wrap;">
                                     <button id="sync-push" class="btn" style="padding: 6px 12px; font-size: 13px;">Push ⬆</button>
                                     <button id="sync-pull" class="btn" style="padding: 6px 12px; font-size: 13px;">Pull ⬇️</button>
                                 </div>
+                                    </div>
+                                </details>
                                 <small id="sync-status" style="display: block; margin-top: 6px; color: var(--text-sub);"></small>
                             </div>
                         </div>
@@ -1457,7 +1486,7 @@
 
         <div class="guide-section">
             <h4>☁️ Save/Load Data</h4>
-            <p>In the Cloud Sync panel, click "Push⬆️" to save your data to your bin. To load data from your bin, click "Pull⬇️".</p>
+            <p>Open Menu, then Backup. In the Cloud Sync panel, enter an email and password and click "Create New Database" (or "Sign In" if you already have one). "Push⬆️" saves your OCs, theme and layout; "Pull⬇️" loads them on any device. JSONBin sync is still available under "Use JSONBin instead".</p>
         </div>
 
         <div class="modal-buttons" style="margin-top: 10px;">
@@ -3574,13 +3603,8 @@
         }
     }
 
-    async function pushToCloud() {
-        const credentials = readCloudCredentials();
-        if (!credentials) return;
-        const { binId, apiKey } = credentials;
-
+    async function buildSyncPayload() {
         const { theme, localOnly } = await prepareSyncData();
-
         const payload = {
             ocs: JSON.parse(localStorage.getItem('gacha_ocs') || '[]'),
             settings: theme,
@@ -3588,6 +3612,15 @@
             layout: layoutSettings,
             lastUpdated: new Date().toISOString()
         };
+        return { payload, localOnly };
+    }
+
+    async function pushToCloud() {
+        const credentials = readCloudCredentials();
+        if (!credentials) return;
+        const { binId, apiKey } = credentials;
+
+        const { payload, localOnly } = await buildSyncPayload();
         const body = JSON.stringify(payload);
         const size = formatSize(new Blob([body]).size);
 
@@ -3632,57 +3665,244 @@
             }
             
             const result = await response.json();
-            const parsedData = result.record || result;
-            const cloudOcs = parsedData.ocs || parsedData; 
-            const cloudSettings = parsedData.settings || null;
-            const cloudLayout = parsedData.layout || null;
-
-            if (Array.isArray(cloudOcs)) {
-                ocs = cloudOcs.map(oc => ({
-                    code: oc.code || '',
-                    offlineCode: oc.offlineCode || '',
-                    name: oc.name || '',
-                    image: oc.image || '',
-                    imageFit: oc.imageFit || 'cover',
-                    version: oc.version || 'OC TEMPLATE',
-                    category: oc.category || 'Base Templates',
-                    tags: Array.isArray(oc.tags) ? oc.tags : []
-                }));
-                selectedIndices.clear();
-                saveToLocalStorage();
-            }
-
-            // Merge over defaults so an empty or partial cloud record can't blank the UI
-            if (cloudSettings && Object.keys(cloudSettings).length > 0) {
-                const merged = { ...PRESET_THEMES.default, ...cloudSettings };
-                (parsedData.settingsLocalOnly || [])
-                    .filter(key => THEME_IMAGE_KEYS.includes(key))
-                    .forEach(key => { merged[key] = themeSettings[key] || ""; });
-                themeSettings = merged;
-                localStorage.setItem('gacha_theme', JSON.stringify(themeSettings));
-            }
-
-            if (cloudLayout && Object.keys(cloudLayout).length > 0) {
-                layoutSettings = { ...DEFAULT_LAYOUT, ...cloudLayout };
-                localStorage.setItem('gacha_layout', JSON.stringify(layoutSettings));
-            }
-
-            setSyncStatus('Successfully pulled data! Refreshing... 🔄');
-            
-            setTimeout(() => {
-                updateDropdowns();
-                applyTheme(themeSettings);
-                applyPlacementSettings(layoutSettings);
-                render();
-                closeThemeModal();
-                closePlacementModal();
-                setSyncStatus('Synced successfully! ✅');
-            }, 800);
+            applyCloudData(result.record || result);
 
         } catch (error) {
             console.error(error);
             setSyncStatus(`Pull failed. Browser error: ${describeException(error, apiKey)}.`, true);
         }
+    }
+
+    function applyCloudData(parsedData) {
+        const cloudOcs = parsedData.ocs || parsedData; 
+        const cloudSettings = parsedData.settings || null;
+        const cloudLayout = parsedData.layout || null;
+
+        if (Array.isArray(cloudOcs)) {
+            ocs = cloudOcs.map(oc => ({
+                code: oc.code || '',
+                offlineCode: oc.offlineCode || '',
+                name: oc.name || '',
+                image: oc.image || '',
+                imageFit: oc.imageFit || 'cover',
+                version: oc.version || 'OC TEMPLATE',
+                category: oc.category || 'Base Templates',
+                tags: Array.isArray(oc.tags) ? oc.tags : []
+            }));
+            selectedIndices.clear();
+            saveToLocalStorage();
+        }
+
+        // Merge over defaults so an empty or partial cloud record can't blank the UI
+        if (cloudSettings && Object.keys(cloudSettings).length > 0) {
+            const merged = { ...PRESET_THEMES.default, ...cloudSettings };
+            (parsedData.settingsLocalOnly || [])
+                .filter(key => THEME_IMAGE_KEYS.includes(key))
+                .forEach(key => { merged[key] = themeSettings[key] || ""; });
+            themeSettings = merged;
+            localStorage.setItem('gacha_theme', JSON.stringify(themeSettings));
+        }
+
+        if (cloudLayout && Object.keys(cloudLayout).length > 0) {
+            layoutSettings = { ...DEFAULT_LAYOUT, ...cloudLayout };
+            localStorage.setItem('gacha_layout', JSON.stringify(layoutSettings));
+        }
+
+        setSyncStatus('Successfully pulled data! Refreshing... 🔄');
+        
+        setTimeout(() => {
+            updateDropdowns();
+            applyTheme(themeSettings);
+            applyPlacementSettings(layoutSettings);
+            render();
+            closeThemeModal();
+            closePlacementModal();
+            setSyncStatus('Synced successfully! ✅');
+        }, 800);
+    }
+
+    // --- Email & password databases (Supabase) ---
+    // The publishable key is meant to be public; row level security keeps each account's data private.
+    const SUPABASE_URL = "https://yycksvmywyzpknswfioe.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_az_Cw-2I81rh7LstZsbJaQ_mtUVTDmp";
+    const SUPABASE_LIB = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js";
+    let supabasePromise = null;
+    let accountUser = null;
+    let accountBusy = false;
+
+    // Loaded separately so the app still opens offline
+    function getSupabase() {
+        if (!supabasePromise) {
+            supabasePromise = new Promise((resolve, reject) => {
+                const script = document.createElement("script");
+                script.src = SUPABASE_LIB;
+                script.onload = () => {
+                    const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+                    client.auth.onAuthStateChange((event, session) => {
+                        accountUser = session ? session.user : null;
+                        if (event === "PASSWORD_RECOVERY") showPasswordRecovery();
+                        showAccountState();
+                    });
+                    resolve(client);
+                };
+                script.onerror = () => {
+                    script.remove();
+                    supabasePromise = null;
+                    reject(new Error("Couldn't load the sign-in service. Check your internet connection."));
+                };
+                document.head.appendChild(script);
+            });
+        }
+        return supabasePromise;
+    }
+
+    function showAccountState() {
+        document.getElementById("acct-signed-out").hidden = !!accountUser;
+        document.getElementById("acct-signed-in").hidden = !accountUser;
+        document.getElementById("acct-who").textContent = accountUser ? `Signed in as ${accountUser.email}` : "";
+    }
+
+    function showPasswordRecovery() {
+        document.getElementById("acct-recovery").hidden = false;
+        setSyncStatus("Enter a new password in the Cloud Sync panel.");
+        showToast("Open Menu → Backup to set your new password.");
+    }
+
+    // Runs one account action at a time and reports any failure
+    async function runAccountAction(label, action) {
+        if (accountBusy) return;
+        accountBusy = true;
+        setSyncStatus(label);
+        try {
+            await action(await getSupabase());
+        } catch (error) {
+            console.error(error);
+            setSyncStatus(error.message || "Something went wrong.", true);
+        } finally {
+            accountBusy = false;
+        }
+    }
+
+    function readLogin() {
+        const email = document.getElementById("acct-email").value.trim();
+        const password = document.getElementById("acct-password").value;
+        if (!email || password.length < 6) {
+            setSyncStatus("Enter your email and a password of at least 6 characters.", true);
+            return null;
+        }
+        return { email, password };
+    }
+
+    function appUrl() { return location.origin + location.pathname; }
+
+    function createAccount() {
+        const login = readLogin();
+        if (!login) return;
+        runAccountAction("Creating your database...", async client => {
+            const { data, error } = await client.auth.signUp({ ...login, options: { emailRedirectTo: appUrl() } });
+            if (error) throw error;
+            if (data.user && data.user.identities && data.user.identities.length === 0) {
+                throw new Error("That email already has an account. Use Sign In.");
+            }
+            document.getElementById("acct-password").value = "";
+            setSyncStatus(data.session
+                ? "Account ready! Press Push to save your OCs into your new database."
+                : "Check your email for the confirmation link, then sign in.");
+        });
+    }
+
+    function signInAccount() {
+        const login = readLogin();
+        if (!login) return;
+        runAccountAction("Signing in...", async client => {
+            const { error } = await client.auth.signInWithPassword(login);
+            if (error) throw error;
+            document.getElementById("acct-password").value = "";
+            setSyncStatus("Signed in! Pull loads your database, Push saves to it.");
+        });
+    }
+
+    function forgotPassword() {
+        const email = document.getElementById("acct-email").value.trim();
+        if (!email) return setSyncStatus("Type your email first, then press Forgot Password.", true);
+        runAccountAction("Sending reset email...", async client => {
+            const { error } = await client.auth.resetPasswordForEmail(email, { redirectTo: appUrl() });
+            if (error) throw error;
+            setSyncStatus("If that email has an account, a reset link is on its way.");
+        });
+    }
+
+    function saveNewPassword() {
+        const password = document.getElementById("acct-new-password").value;
+        runAccountAction("Saving new password...", async client => {
+            const { error } = await client.auth.updateUser({ password });
+            if (error) throw error;
+            document.getElementById("acct-new-password").value = "";
+            document.getElementById("acct-recovery").hidden = true;
+            setSyncStatus("Password changed! ✅");
+        });
+    }
+
+    function signOutAccount() {
+        runAccountAction("Signing out...", async client => {
+            const { error } = await client.auth.signOut({ scope: "local" });
+            if (error) throw error;
+            setSyncStatus("Signed out. Your OCs are still saved on this device.");
+        });
+    }
+
+    async function requireUser(client) {
+        const { data } = await client.auth.getSession();
+        if (!data.session) throw new Error("Please sign in again.");
+        return data.session.user;
+    }
+
+    // Remembers which cloud copy this device last saw, to warn before overwriting a newer one
+    const seenKey = userId => `oc_db_seen_${userId}`;
+
+    function pushToAccount() {
+        runAccountAction("Checking your database...", async client => {
+            const user = await requireUser(client);
+            const existing = await client.from("oc_databases").select("updated_at").eq("user_id", user.id).maybeSingle();
+            if (existing.error) throw existing.error;
+            const cloudTime = existing.data && existing.data.updated_at;
+            if (cloudTime && (cloudTime !== localStorage.getItem(seenKey(user.id)) || ocs.length === 0)) {
+                if (!confirm(`Your database has a copy this device would overwrite (saved ${new Date(cloudTime).toLocaleString()}). Replace it with the ${ocs.length} OC(s) on this device?`)) {
+                    return setSyncStatus("Push cancelled.");
+                }
+            }
+            const { payload, localOnly } = await buildSyncPayload();
+            setSyncStatus("Saving to your database...");
+            const saved = await client.from("oc_databases")
+                .upsert({ user_id: user.id, data: payload, updated_at: payload.lastUpdated })
+                .select("updated_at").single();
+            if (saved.error) throw saved.error;
+            localStorage.setItem(seenKey(user.id), saved.data.updated_at);
+            setSyncStatus(localOnly.length
+                ? "Saved, but the wallpaper/texture upload failed, so it stays on this device only."
+                : `Saved ${payload.ocs.length} OC(s), theme & layout to your database! ✅`, localOnly.length > 0);
+        });
+    }
+
+    function pullFromAccount() {
+        runAccountAction("Fetching your database...", async client => {
+            const user = await requireUser(client);
+            const { data, error } = await client.from("oc_databases").select("data, updated_at").eq("user_id", user.id).maybeSingle();
+            if (error) throw error;
+            if (!data) return setSyncStatus("Your database is empty. Press Push to save your OCs into it.", true);
+            if (ocs.length && !confirm(`Replace the ${ocs.length} OC(s) on this device with your database copy?`)) {
+                return setSyncStatus("Pull cancelled.");
+            }
+            applyCloudData(data.data);
+            localStorage.setItem(seenKey(user.id), data.updated_at);
+        });
+    }
+
+    function initAccount() {
+        const hash = new URLSearchParams(location.hash.slice(1));
+        const linkError = hash.get("error_description");
+        if (linkError) setSyncStatus(linkError, true);
+        getSupabase().catch(error => console.warn(error));
     }
 
     function openThemeModal() {
@@ -3866,6 +4086,7 @@
 
         if (savedBin) document.getElementById('jsonbin-id').value = savedBin;
         if (savedKey) document.getElementById('jsonbin-key').value = savedKey;
+        if (savedBin) document.getElementById('jsonbin-section').open = true;
 
         document.getElementById('sync-push').onclick = pushToCloud;
         document.getElementById('sync-pull').onclick = pullFromCloud;
@@ -3882,6 +4103,7 @@
         initNavTabs();
         render();
         openSharedFromHash();
+        initAccount();
 
         if (ocs.length === 0) {
             const mainGuideBtn = document.getElementById('mainGuideBtn');
