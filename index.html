@@ -2623,17 +2623,63 @@
         return `HTTP ${response.status}${detail ? `: ${detail}` : ""}`;
     }
 
-    async function pushToCloud() {
-        const binId = document.getElementById('jsonbin-id').value.trim();
-        const apiKey = document.getElementById('jsonbin-key').value.trim();
-        
+    // Pasted keys can carry spaces or invisible characters that make the browser refuse to send them
+    function readCloudCredentials() {
+        const clean = id => document.getElementById(id).value.replace(/[\s\u200B-\u200D\u2060\uFEFF]/g, "");
+        const binId = clean("jsonbin-id");
+        const apiKey = clean("jsonbin-key");
         if (!binId || !apiKey) {
-            setSyncStatus('Please enter both Bin ID and API Key.', true);
-            return;
+            setSyncStatus("Please enter both Bin ID and API Key.", true);
+            return null;
         }
-
+        if (/[^\x21-\x7E]/.test(binId + apiKey)) {
+            setSyncStatus("Your Bin ID or Key contains an unusual character. Copy it again from JSONBin.", true);
+            return null;
+        }
+        document.getElementById("jsonbin-id").value = binId;
+        document.getElementById("jsonbin-key").value = apiKey;
         localStorage.setItem(CONFIG_KEYS.binId, binId);
         localStorage.setItem(CONFIG_KEYS.apiKey, apiKey);
+        return { binId, apiKey };
+    }
+
+    function describeException(error, apiKey) {
+        return `${error.name}: ${error.message}`.split(apiKey).join("[key]");
+    }
+
+    // Second attempt drops the optional versioning header (it is off by default)
+    async function putBin(binId, apiKey, body) {
+        const send = extraHeaders => fetch(`https://api.jsonbin.io/v3/b/${binId}`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json", "X-Master-Key": apiKey, ...extraHeaders },
+            body
+        });
+        try {
+            return await send({ "X-Bin-Versioning": "false" });
+        } catch (error) {
+            console.warn("Push attempt failed, retrying:", error);
+            await new Promise(resolve => setTimeout(resolve, 1500));
+            return send({});
+        }
+    }
+
+    // When an upload gets no reply, read the bin to narrow down why
+    async function checkBinAfterFailure(binId, apiKey, sentAt) {
+        try {
+            const response = await fetch(`https://api.jsonbin.io/v3/b/${binId}/latest`, { headers: { "X-Master-Key": apiKey }, cache: "no-store" });
+            if (!response.ok) return { arrived: false, note: `Reading the bin also fails (${await describeCloudError(response)}).` };
+            const result = await response.json();
+            if ((result.record || result).lastUpdated === sentAt) return { arrived: true };
+            return { arrived: false, note: "Reading your bin works, so only the upload is failing." };
+        } catch (error) {
+            return { arrived: false, note: "Reading the bin fails too, so this browser or network isn't getting through to JSONBin." };
+        }
+    }
+
+    async function pushToCloud() {
+        const credentials = readCloudCredentials();
+        if (!credentials) return;
+        const { binId, apiKey } = credentials;
 
         const { theme, localOnly } = await prepareSyncData();
 
@@ -2649,42 +2695,30 @@
 
         setSyncStatus('Pushing offline codes & OCs to cloud...');
 
-        try {
-            const response = await fetch(`https://api.jsonbin.io/v3/b/${binId}`, {
-                method: 'PUT',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-Master-Key': apiKey,
-                    'X-Bin-Versioning': 'false'
-                },
-                body
-            });
+        const success = () => setSyncStatus(localOnly.length
+            ? `Synced (${size}), but the wallpaper/texture upload failed, so it stays on this device only.`
+            : `Successfully synced OCs, theme & layout to cloud! ✅ (${size})`, localOnly.length > 0);
 
+        try {
+            const response = await putBin(binId, apiKey, body);
             if (!response.ok) {
-                const reason = await describeCloudError(response);
-                setSyncStatus(`Push failed (${reason}). Data size: ${size}.`, true);
+                setSyncStatus(`Push failed (${await describeCloudError(response)}). Data size: ${size}.`, true);
                 return;
             }
-            setSyncStatus(localOnly.length
-                ? `Synced (${size}), but the wallpaper/texture upload failed, so it stays on this device only.`
-                : `Successfully synced OCs, theme & layout to cloud! ✅ (${size})`, localOnly.length > 0);
+            success();
         } catch (error) {
             console.error(error);
-            setSyncStatus(`Push failed: couldn't reach JSONBin. Check your internet. Data size: ${size}.`, true);
+            setSyncStatus("Upload got no reply. Checking the bin...", true);
+            const check = await checkBinAfterFailure(binId, apiKey, payload.lastUpdated);
+            if (check.arrived) return success();
+            setSyncStatus(`Push failed. ${check.note} Browser error: ${describeException(error, apiKey)}. Data size: ${size}.`, true);
         }
     }
 
     async function pullFromCloud() {
-        const binId = document.getElementById('jsonbin-id').value.trim();
-        const apiKey = document.getElementById('jsonbin-key').value.trim();
-
-        if (!binId || !apiKey) {
-            setSyncStatus('Please enter both Bin ID and API Key.', true);
-            return;
-        }
-
-        localStorage.setItem(CONFIG_KEYS.binId, binId);
-        localStorage.setItem(CONFIG_KEYS.apiKey, apiKey);
+        const credentials = readCloudCredentials();
+        if (!credentials) return;
+        const { binId, apiKey } = credentials;
 
         setSyncStatus('Fetching data from cloud...');
 
@@ -2749,7 +2783,7 @@
 
         } catch (error) {
             console.error(error);
-            setSyncStatus('Failed to pull data. Check Bin ID/Key.', true);
+            setSyncStatus(`Pull failed. Browser error: ${describeException(error, apiKey)}.`, true);
         }
     }
 
