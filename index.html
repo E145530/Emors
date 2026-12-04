@@ -2588,7 +2588,7 @@
         for (const key of THEME_IMAGE_KEYS) {
             const original = theme[key];
             if (!isEmbeddedImage(original)) continue;
-            setSyncStatus("Uploading your wallpaper/texture so it can sync...");
+            setSyncStatus("Uploading your wallpaper/texture into database...");
             try {
                 const url = await hostEmbeddedImage(original);
                 theme[key] = url;
@@ -2596,7 +2596,7 @@
                 localStorage.setItem("gacha_theme", JSON.stringify(themeSettings));
                 applyTheme(themeSettings);
             } catch (error) {
-                console.warn("Could not upload theme image:", error);
+                console.warn("Couldn't upload theme image:", error);
                 theme[key] = "";
                 localOnly.push(key);
             }
@@ -2633,7 +2633,7 @@
             return null;
         }
         if (/[^\x21-\x7E]/.test(binId + apiKey)) {
-            setSyncStatus("Your Bin ID or Key contains an unusual character. Copy it again from JSONBin.", true);
+            setSyncStatus("Your Bin ID is unreadable. Check your JSONBin ID.", true);
             return null;
         }
         document.getElementById("jsonbin-id").value = binId;
@@ -2670,9 +2670,9 @@
             if (!response.ok) return { arrived: false, note: `Reading the bin also fails (${await describeCloudError(response)}).` };
             const result = await response.json();
             if ((result.record || result).lastUpdated === sentAt) return { arrived: true };
-            return { arrived: false, note: "Reading your bin works, so only the upload is failing." };
+            return { arrived: false, note: "Bin is readable but system cannot write your settings/codes. Check your settings/codes." };
         } catch (error) {
-            return { arrived: false, note: "Reading the bin fails too, so this browser or network isn't getting through to JSONBin." };
+            return { arrived: false, note: "Bin is unreadable, check your connection/turn off your adblocker." };
         }
     }
 
@@ -2696,7 +2696,7 @@
         setSyncStatus('Pushing offline codes & OCs to cloud...');
 
         const success = () => setSyncStatus(localOnly.length
-            ? `Synced (${size}), but the wallpaper/texture upload failed, so it stays on this device only.`
+            ? `Synced (${size}), without your theme tho :< `
             : `Successfully synced OCs, theme & layout to cloud! ✅ (${size})`, localOnly.length > 0);
 
         try {
@@ -2865,7 +2865,7 @@
             document.getElementById(inputId).value = await readThemeImage(file, maxSide);
         } catch (error) {
             console.error(error);
-            alert("Couldn't read that image. Please try a different file.");
+            alert("Couldn't read the image. Please try a different file.");
         }
     }
 
