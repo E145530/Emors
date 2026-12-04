@@ -1299,6 +1299,7 @@
             <button id="mainGuideBtn" class="btn-guide-outside" onclick="openGuideModal()">
                 📖 User Guide
             </button>
+            <button type="button" class="btn-secondary" onclick="openPolicyModal()">📜 User Policy</button>
         </div>
     </div>
 
@@ -1383,6 +1384,7 @@
                                         <button type="button" class="btn" style="padding: 6px 12px; font-size: 13px;" onclick="createAccount()">Create Database</button>
                                         <button type="button" class="btn-secondary" style="padding: 6px 12px; font-size: 13px;" onclick="forgotPassword()">Forgot Password</button>
                                     </div>
+                                    <small style="display: block; margin-top: 6px; color: var(--text-sub);">By creating a database, you agree to the <a href="#" onclick="event.preventDefault(); openPolicyModal();" style="color: #38bdf8;">User Policy</a>.</small>
                                 </form>
                                 <div id="acct-signed-in" hidden>
                                     <p id="acct-who" style="margin: 0 0 8px; font-size: 13px; overflow-wrap: anywhere;"></p>
@@ -1506,6 +1508,53 @@
 
         <div class="modal-buttons" style="margin-top: 10px;">
             <button onclick="closeGuideModal()">I'm definitely, absolutely, and totally understand everything of what's been told in here</button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal for the User Policy (privacy, rules and concerns) -->
+<div class="modal" id="policyModal" onclick="if(event.target===this) closePolicyModal()">
+    <div class="modal-content appearance-glass" style="max-width: 620px;" role="dialog" aria-modal="true" aria-labelledby="policyTitle">
+        <h2 id="policyTitle">📜 User Policy</h2>
+        <p style="font-size: 13px; color: var(--text-sub); margin: -4px 0 12px;">Last updated: 4 December 2026. By using OC Codes, you agree to this policy.</p>
+
+        <div class="guide-section">
+            <h4>💾 What is saved, and where</h4>
+            <p>• Your OCs, theme and layout are saved in this browser. Clearing browser data can erase them.</p>
+            <p>• If you create an email database, your email, OCs, offline codes, tags, pictures and settings you upload are stored with Supabase. Supabase handles sign-in and passwords.</p>
+            <p>• Pictures uploaded while signed out are sent to ImgBB. If you use JSONBin, your data goes to your bin, and your Bin ID and key are remembered in this browser.</p>
+            <p>• The website and its sign-in tools are delivered by outside hosting services, which may log technical details such as your IP address.</p>
+        </div>
+
+        <div class="guide-section">
+            <h4>👀 Who can see it</h4>
+            <p>• The site admin can see account emails and sign-in dates, view and delete saved databases and pictures, and block accounts.</p>
+            <p>• Uploaded pictures can be opened by anyone who has the picture link.</p>
+            <p>• Anyone who has your share link or card can see what is in it.</p>
+        </div>
+
+        <div class="guide-section">
+            <h4>✅ Rules of use</h4>
+            <p>• Only upload content you made or have permission to use.</p>
+            <p>• No sexual, hateful, violent or illegal content, no harassment, and no personal information about other people.</p>
+            <p>• Do not try to access other accounts, disrupt the website or waste its limited storage.</p>
+            <p>• Content or accounts that break these rules may be deleted or blocked.</p>
+        </div>
+
+        <div class="guide-section">
+            <h4>⚠️ Beta notice</h4>
+            <p>• This website is in Beta. It may have bugs, downtime or data loss, so keep your own copy with "Export Backup".</p>
+        </div>
+
+        <div class="guide-section">
+            <h4>📮 Concerns, reports and deletion requests</h4>
+            <p>• Message <strong>Adolescent Daa Emortion</strong> on Facebook to report a bug or content, ask what is saved about you, ask for your account or data to be deleted, or appeal a block.</p>
+            <p>• Include what happened and any related link. For account requests, include your account email. <strong>Never send your password or API key.</strong></p>
+        </div>
+
+        <div class="modal-buttons" style="margin-top: 10px; flex-wrap: wrap;">
+            <button type="button" class="btn-secondary" onclick="copyConcernTemplate()">📋 Copy report template</button>
+            <button type="button" onclick="closePolicyModal()">Close</button>
         </div>
     </div>
 </div>
@@ -1842,6 +1891,24 @@
 
     function closeGuideModal() {
         document.getElementById("guideModal").style.display = "none";
+    }
+
+    function openPolicyModal() {
+        document.getElementById("policyModal").style.display = "flex";
+    }
+
+    function closePolicyModal() {
+        document.getElementById("policyModal").style.display = "none";
+    }
+
+    async function copyConcernTemplate() {
+        const text = "OC Codes report\nType (bug / content / privacy / deletion / block appeal):\nWhat happened:\nRelated link:\nAccount email (only for account requests):";
+        try {
+            await navigator.clipboard.writeText(text);
+            showToast("Report template copied!");
+        } catch (error) {
+            window.prompt("Copy this template:", text);
+        }
     }
 
     function saveToLocalStorage() {
