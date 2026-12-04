@@ -563,9 +563,9 @@
 
         .nav-indicator {
             position: absolute;
-            top: 4px;
-            bottom: 4px;
+            top: 0;
             left: 0;
+            height: 0;
             width: 0;
             border-radius: 12px;
             background: var(--accent);
@@ -576,7 +576,7 @@
         }
         .nav-indicator.ready {
             opacity: 1;
-            transition: transform 0.4s cubic-bezier(0.34, 1.35, 0.5, 1), width 0.4s cubic-bezier(0.34, 1.35, 0.5, 1);
+            transition: transform 0.4s cubic-bezier(0.34, 1.35, 0.5, 1), width 0.4s cubic-bezier(0.34, 1.35, 0.5, 1), height 0.3s ease;
         }
 
         .nav-tab {
@@ -683,7 +683,14 @@
             .nav-add { padding: 7px 12px; }
             .nav-fold { padding: 7px 10px; }
             #foldLabel { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-            .nav-tab { min-width: 0; padding: 9px 4px; gap: 4px; font-size: 12px; }
+        }
+
+        /* Phones: two tabs per row so long names never overlap */
+        @media (max-width: 600px) {
+            .nav-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+            .nav-tab { min-width: 0; padding: 10px 6px; gap: 5px; font-size: 13px; }
+            .nav-tab > span:not(.nav-badge) { overflow: hidden; text-overflow: ellipsis; }
+            .nav-tab > span[aria-hidden] { flex: none; overflow: visible; }
             .nav-badge { position: absolute; top: 1px; right: 1px; min-width: 16px; height: 16px; line-height: 16px; font-size: 10px; padding: 0 4px; }
         }
 
@@ -2039,7 +2046,8 @@
         const indicator = document.getElementById("navIndicator");
         if (!tab || !indicator) return;
         indicator.style.width = tab.offsetWidth + "px";
-        indicator.style.transform = `translateX(${tab.offsetLeft}px)`;
+        indicator.style.height = tab.offsetHeight + "px";
+        indicator.style.transform = `translate(${tab.offsetLeft}px, ${tab.offsetTop}px)`;
         tab.scrollIntoView({ block: "nearest", inline: "nearest", behavior: prefersReducedMotion() ? "auto" : "smooth" });
     }
 
@@ -3189,6 +3197,20 @@
         if (!fileInput || !fileInput.files || fileInput.files.length === 0) return "";
 
         const file = fileInput.files[0];
+
+        // Email accounts keep pictures in their own Supabase folder; everything else uses ImgBB
+        if (hasAccountSession()) {
+            try {
+                setSyncStatus("Uploading image to your database...");
+                const { client, user } = await getAccount();
+                return await uploadToStorage(client, user, file);
+            } catch (error) {
+                console.error("Error uploading image:", error);
+                alert("Image upload failed: " + (error.message || "Unknown error"));
+                return "";
+            }
+        }
+
         const apiKey = IMGBB_API_KEY;
         const formData = new FormData();
         formData.append("image", file);
@@ -3510,50 +3532,112 @@
         return `${(bytes / 1024).toFixed(1)} KB`;
     }
 
-    async function hostEmbeddedImage(dataUrl) {
+    const IMAGE_BUCKET = "oc-images";
+    const SESSION_KEY = "sb-yycksvmywyzpknswfioe-auth-token";
+
+    function hasAccountSession() { return !!localStorage.getItem(SESSION_KEY); }
+
+    async function getAccount() {
+        const client = await getSupabase();
+        return { client, user: await requireUser(client) };
+    }
+
+    // Shrinks the picture, then stores it under the account's own folder
+    async function uploadToStorage(client, user, blob) {
+        const small = await (await fetch(await readThemeImage(blob, 1600))).blob();
+        const digest = await crypto.subtle.digest("SHA-256", await small.arrayBuffer());
+        const name = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, "0")).join("");
+        const path = `${user.id}/${name}.${small.type.split("/")[1]}`;
+        const bucket = client.storage.from(IMAGE_BUCKET);
+        const { error } = await bucket.upload(path, small, { contentType: small.type, cacheControl: "31536000" });
+        // The same picture uploaded twice has the same name, so reuse it
+        if (error && String(error.statusCode) !== "409" && !/already exists/i.test(error.message)) throw error;
+        return bucket.getPublicUrl(path).data.publicUrl;
+    }
+
+    async function uploadToImgBB(blob) {
         const formData = new FormData();
-        formData.append("image", await (await fetch(dataUrl)).blob());
+        formData.append("image", blob);
         const response = await fetch(`https://api.imgbb.com/1/upload?key=${IMGBB_API_KEY}`, { method: "POST", body: formData });
         const data = await response.json();
         if (!data.success) throw new Error(data.error?.message || "Image upload failed");
         return data.data.url;
     }
 
-    // Images saved as text are far too big for the bin, so swap them for hosted links
-    async function prepareSyncData() {
+    const isImgBBImage = url => /^https:\/\/i\.ibb\.co\//i.test(url || "");
+    const isStorageImage = url => String(url || "").startsWith(`${SUPABASE_URL}/storage/v1/object/public/${IMAGE_BUCKET}/`);
+
+    // Where each kind of sync keeps its pictures
+    const jsonbinImages = { scope: "imgbb", isForeign: isStorageImage, upload: uploadToImgBB };
+    const accountImages = (client, user) => ({ scope: user.id, isForeign: isImgBBImage, upload: blob => uploadToStorage(client, user, blob) });
+
+    // Returns the picture's address on the target service, uploading it only the first time
+    async function moveImage(source, target) {
+        const mapKey = `oc_image_map_${target.scope}`;
+        const map = JSON.parse(localStorage.getItem(mapKey) || "{}");
+        if (map[source]) return map[source];
+        const response = await fetch(source);
+        if (!response.ok) throw new Error(`Couldn't read picture (HTTP ${response.status})`);
+        const url = await target.upload(await response.blob());
+        if (!isEmbeddedImage(source)) {
+            map[source] = url;
+            try { localStorage.setItem(mapKey, JSON.stringify(map)); } catch (error) { console.warn(error); }
+        }
+        return url;
+    }
+
+    // Puts every picture on the right service. Images saved as text are also replaced on this device;
+    // pictures already hosted elsewhere are only swapped in the copy being uploaded.
+    async function prepareSyncData(target) {
         const theme = { ...themeSettings };
         const localOnly = [];
+        let failed = 0;
 
         for (const key of THEME_IMAGE_KEYS) {
             const original = theme[key];
-            if (!isEmbeddedImage(original)) continue;
+            const embedded = isEmbeddedImage(original);
+            if (!embedded && !target.isForeign(original)) continue;
             setSyncStatus("Uploading your wallpaper/texture so it can sync...");
             try {
-                const url = await hostEmbeddedImage(original);
-                theme[key] = url;
-                if (themeSettings[key] === original) themeSettings[key] = url;
-                localStorage.setItem("gacha_theme", JSON.stringify(themeSettings));
-                applyTheme(themeSettings);
+                theme[key] = await moveImage(original, target);
+                if (embedded && themeSettings[key] === original) {
+                    themeSettings[key] = theme[key];
+                    localStorage.setItem("gacha_theme", JSON.stringify(themeSettings));
+                    applyTheme(themeSettings);
+                }
             } catch (error) {
                 console.warn("Could not upload theme image:", error);
-                theme[key] = "";
-                localOnly.push(key);
+                if (embedded) {
+                    theme[key] = "";
+                    localOnly.push(key);
+                } else failed++;
             }
         }
 
-        for (const oc of ocs) {
+        const list = [...ocs];
+        const copies = [];
+        for (let i = 0; i < list.length; i++) {
+            const oc = list[i];
             const original = oc.image;
-            if (!isEmbeddedImage(original)) continue;
-            setSyncStatus(`Uploading picture for ${oc.name}...`);
-            try {
-                oc.image = await hostEmbeddedImage(original);
-                saveToLocalStorage();
-            } catch (error) {
-                console.warn("Could not upload OC picture:", error);
+            const embedded = isEmbeddedImage(original);
+            let image = original;
+            if (embedded || target.isForeign(original)) {
+                setSyncStatus(`Uploading picture ${i + 1} of ${list.length}: ${oc.name}...`);
+                try {
+                    image = await moveImage(original, target);
+                    if (embedded) {
+                        oc.image = image;
+                        saveToLocalStorage();
+                    }
+                } catch (error) {
+                    console.warn("Could not upload OC picture:", error);
+                    failed++;
+                }
             }
+            copies.push({ ...oc, image });
         }
 
-        return { theme, localOnly };
+        return { theme, localOnly, copies, failed };
     }
 
     async function describeCloudError(response) {
@@ -3615,16 +3699,16 @@
         }
     }
 
-    async function buildSyncPayload() {
-        const { theme, localOnly } = await prepareSyncData();
+    async function buildSyncPayload(target) {
+        const { theme, localOnly, copies, failed } = await prepareSyncData(target);
         const payload = {
-            ocs: JSON.parse(localStorage.getItem('gacha_ocs') || '[]'),
+            ocs: copies,
             settings: theme,
             settingsLocalOnly: localOnly,
             layout: layoutSettings,
             lastUpdated: new Date().toISOString()
         };
-        return { payload, localOnly };
+        return { payload, localOnly, failed };
     }
 
     async function pushToCloud() {
@@ -3632,7 +3716,7 @@
         if (!credentials) return;
         const { binId, apiKey } = credentials;
 
-        const { payload, localOnly } = await buildSyncPayload();
+        const { payload, localOnly, failed } = await buildSyncPayload(jsonbinImages);
         const body = JSON.stringify(payload);
         const size = formatSize(new Blob([body]).size);
 
@@ -3640,7 +3724,7 @@
 
         const success = () => setSyncStatus(localOnly.length
             ? `Synced (${size}), but the wallpaper/texture upload failed, so it stays on this device only.`
-            : `Successfully synced OCs, theme & layout to cloud! ✅ (${size})`, localOnly.length > 0);
+            : `Successfully synced OCs, theme & layout to cloud! ✅ (${size})${failed ? ` ${failed} picture(s) couldn't be moved and kept their old address.` : ""}`, localOnly.length > 0);
 
         try {
             const response = await putBin(binId, apiKey, body);
@@ -3883,7 +3967,7 @@
                     return setSyncStatus("Push cancelled.");
                 }
             }
-            const { payload, localOnly } = await buildSyncPayload();
+            const { payload, localOnly, failed } = await buildSyncPayload(accountImages(client, user));
             setSyncStatus("Saving to your database...");
             const saved = await client.from("oc_databases")
                 .upsert({ user_id: user.id, data: payload, updated_at: payload.lastUpdated })
@@ -3892,7 +3976,7 @@
             localStorage.setItem(seenKey(user.id), saved.data.updated_at);
             setSyncStatus(localOnly.length
                 ? "Saved, but the wallpaper/texture upload failed, so it stays on this device only."
-                : `Saved ${payload.ocs.length} OC(s), theme & layout to your database! ✅`, localOnly.length > 0);
+                : `Saved ${payload.ocs.length} OC(s), theme & layout to your database! ✅${failed ? ` ${failed} picture(s) couldn't be copied and kept their old address; Push again to retry.` : ""}`, localOnly.length > 0);
         });
     }
 
