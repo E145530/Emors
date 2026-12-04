@@ -480,6 +480,237 @@
             font-weight: 500;
         }
 
+
+        /* ===== Navigation box: tabs, stats chips, animated panels ===== */
+        .controls { gap: 0; padding: 16px 18px; }
+        .controls.is-collapsed { padding-top: 12px; padding-bottom: 12px; }
+
+        .header-top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 0;
+        }
+
+        .nav-stats { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-width: 0; }
+
+        .stat-chip {
+            display: inline-flex;
+            align-items: center;
+            padding: 5px 12px;
+            border-radius: 999px;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-sub);
+            background: rgba(0, 0, 0, 0.28);
+            border: 1px solid var(--border-color);
+            white-space: nowrap;
+        }
+        .stat-chip.stat-selected {
+            color: #fff;
+            background: var(--accent);
+            border-color: transparent;
+            box-shadow: 0 3px 12px var(--accent-glow);
+        }
+        .stat-chip[hidden] { display: none; }
+        .stat-chip { display: inline-block; }
+        .stat-chip.bump { animation: navBump 0.35s cubic-bezier(0.34, 1.56, 0.64, 1); }
+        @keyframes navBump { 0% { transform: scale(0.88); } 100% { transform: scale(1); } }
+
+        .nav-top-actions { display: flex; align-items: center; gap: 8px; }
+
+        .nav-add {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 7px 14px;
+            font-size: 13px;
+            border-radius: 999px;
+        }
+        .nav-add-short { display: none; }
+        .nav-add-plus { font-size: 16px; line-height: 1; transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); }
+        .nav-add:hover .nav-add-plus { transform: rotate(90deg); }
+
+        .nav-fold {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            border-radius: 999px;
+        }
+        .nav-fold .chev { width: 14px; height: 14px; transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1); }
+        .controls.is-collapsed .nav-fold .chev { transform: rotate(180deg); }
+
+        /* Tab strip with a sliding highlight */
+        .nav-tabs {
+            position: relative;
+            display: flex;
+            gap: 2px;
+            margin-top: 12px;
+            padding: 4px;
+            border-radius: 16px;
+            background: rgba(0, 0, 0, 0.28);
+            border: 1px solid var(--border-color);
+            isolation: isolate;
+            overflow-x: auto;
+            scrollbar-width: none;
+        }
+        .nav-tabs::-webkit-scrollbar { display: none; }
+
+        .nav-indicator {
+            position: absolute;
+            top: 4px;
+            bottom: 4px;
+            left: 0;
+            width: 0;
+            border-radius: 12px;
+            background: var(--accent);
+            box-shadow: 0 4px 14px var(--accent-glow);
+            z-index: 0;
+            pointer-events: none;
+            opacity: 0;
+        }
+        .nav-indicator.ready {
+            opacity: 1;
+            transition: transform 0.4s cubic-bezier(0.34, 1.35, 0.5, 1), width 0.4s cubic-bezier(0.34, 1.35, 0.5, 1);
+        }
+
+        .nav-tab {
+            position: relative;
+            z-index: 1;
+            flex: 1 1 0;
+            min-width: max-content;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 9px 12px;
+            font-size: 13px;
+            border-radius: 12px;
+            background: transparent;
+            color: var(--text-sub);
+            box-shadow: none;
+            white-space: nowrap;
+            transition: color 0.25s ease;
+        }
+        .nav-tab:hover { filter: none; transform: none; color: var(--text-main); background: rgba(255, 255, 255, 0.06); }
+        .nav-tab:active { transform: scale(0.97); }
+        .nav-tab[aria-selected="true"] { color: #fff; background: transparent; }
+        .nav-tab:focus-visible, .nav-fold:focus-visible, .nav-add:focus-visible, .nav-action:focus-visible {
+            outline: 2px solid var(--text-main);
+            outline-offset: 2px;
+        }
+
+        .nav-badge {
+            min-width: 18px;
+            height: 18px;
+            padding: 0 5px;
+            border-radius: 9px;
+            font-size: 11px;
+            font-weight: 700;
+            line-height: 18px;
+            text-align: center;
+            color: #fff;
+            background: rgba(255, 255, 255, 0.22);
+        }
+        .nav-badge[hidden] { display: none; }
+        .nav-badge.bump { animation: navBump 0.35s cubic-bezier(0.34, 1.56, 0.64, 1); }
+        .nav-tab:not([aria-selected="true"]) .nav-badge { background: var(--accent); }
+
+        /* Panels */
+        .controls-content {
+            gap: 0;
+            padding: 6px;
+            margin: 8px -6px -6px;
+            transition: max-height 0.4s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.3s ease-in-out, margin 0.3s ease, padding 0.3s ease;
+        }
+        .controls-content.collapsed:not(:focus-within) { padding: 0; margin: 0; }
+
+        .nav-stage { position: relative; }
+        .nav-stage.animating { overflow: hidden; transition: height 0.35s cubic-bezier(0.4, 0, 0.2, 1); }
+
+        .nav-panel { display: none; flex-direction: column; gap: 12px; }
+        .nav-panel.active { display: flex; animation: navPanelIn 0.32s cubic-bezier(0.2, 0.8, 0.2, 1); }
+        @keyframes navPanelIn {
+            from { opacity: 0; transform: translateX(var(--nav-shift, 14px)); }
+            to { opacity: 1; transform: none; }
+        }
+
+        .nav-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+
+        .nav-action {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 11px 14px;
+            border-radius: 14px;
+            font-size: 13px;
+            text-align: left;
+            transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s ease, filter 0.2s ease;
+        }
+        .nav-ico {
+            flex: none;
+            width: 30px;
+            height: 30px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 15px;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.12);
+            transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .nav-action:hover .nav-ico { transform: scale(1.12) rotate(-6deg); }
+
+        .nav-hint { color: var(--text-sub); font-size: 12px; margin: 0; }
+        .nav-clear { align-self: flex-start; padding: 7px 14px; font-size: 13px; }
+        .nav-clear[hidden] { display: none; }
+        .nav-clear:not([hidden]) { animation: navPanelIn 0.28s ease; --nav-shift: 0px; }
+
+        @media (max-width: 480px) {
+            .controls { padding: 12px 12px; }
+            .header-top-bar { flex-wrap: nowrap; }
+            .nav-stats { flex: 1 1 auto; gap: 6px; }
+            .nav-top-actions { flex: none; gap: 6px; }
+            .stat-chip { padding: 5px 10px; font-size: 12px; }
+            .stat-prefix { display: none; }
+            .nav-add-label { display: none; }
+            .nav-add-short { display: inline; }
+            .nav-add { padding: 7px 12px; }
+            .nav-fold { padding: 7px 10px; }
+            #foldLabel { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+            .nav-tab { min-width: 0; padding: 9px 4px; gap: 4px; font-size: 12px; }
+            .nav-badge { position: absolute; top: 1px; right: 1px; min-width: 16px; height: 16px; line-height: 16px; font-size: 10px; padding: 0 4px; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .nav-indicator.ready, .nav-panel.active, .nav-stage.animating, .stat-chip.bump, .nav-badge.bump,
+            .nav-fold .chev, .nav-add-plus, .nav-ico, .nav-clear:not([hidden]) { animation: none; transition: none; }
+        }
+
+
+        /* ===== Share card ===== */
+        .share-preview {
+            position: relative;
+            border-radius: 14px;
+            overflow: hidden;
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid var(--border-color);
+            min-height: 160px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .share-preview img { display: block; width: 100%; height: auto; animation: sharePop 0.4s cubic-bezier(0.2, 0.8, 0.2, 1); }
+        @keyframes sharePop { from { opacity: 0; transform: scale(0.96) translateY(8px); } to { opacity: 1; transform: none; } }
+        .share-loading { color: var(--text-sub); font-size: 14px; padding: 40px 0; }
+        .share-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+        .share-actions button { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 11px 14px; }
+        .share-note { color: var(--text-sub); font-size: 12px; margin: 0; min-height: 0; }
+        .share-note:empty { display: none; }
+        @media (prefers-reduced-motion: reduce) { .share-preview img { animation: none; } }
+
         /* Card Grid Layouts */
         .card-grid {
             display: grid;
@@ -1067,63 +1298,108 @@
         </div>
     </div>
 
-    <!-- Sticky Header Controls -->
+    <!-- Sticky Header Controls (navigation box) -->
     <div class="header-sticky pos-sticky-top" id="headerContainer">
         <div class="controls appearance-glass" id="headerControls">
             <div class="header-top-bar">
-                <span class="stats" id="statsDisplay">Showing 0 / 0 OCs | 0 Selected</span>
-                <button class="toggle-btn" id="toggleHeaderBtn" onclick="toggleHeaderControls()">Fold Menu 🔼</button>
+                <div class="nav-stats" id="statsDisplay" aria-live="polite">
+                    <span class="stat-chip" id="statShown"><span class="stat-prefix">Showing </span>0 / 0 OCs</span>
+                    <span class="stat-chip stat-selected" id="statSelected" hidden>0 Selected</span>
+                </div>
+                <div class="nav-top-actions">
+                    <button class="nav-add" onclick="openModal()" aria-label="Add New OC">
+                        <span class="nav-add-plus" aria-hidden="true">+</span><span class="nav-add-label">Add New OC</span><span class="nav-add-short">Add OC</span>
+                    </button>
+                    <button class="toggle-btn nav-fold" id="toggleHeaderBtn" onclick="toggleHeaderControls()" aria-expanded="true" aria-controls="controlsContent">
+                        <span id="foldLabel">Fold Menu</span>
+                        <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 15 12 9 18 15"></polyline></svg>
+                    </button>
+                </div>
+            </div>
+
+            <div class="nav-tabs" id="navTabs" role="tablist" aria-label="Menu sections">
+                <span class="nav-indicator" id="navIndicator"></span>
+                <button type="button" class="nav-tab" id="tab-filters" role="tab" aria-selected="true" aria-controls="panel-filters" data-tab="filters">
+                    <span aria-hidden="true">🔎</span><span>Filter</span><span class="nav-badge" id="badgeFilters" hidden>0</span>
+                </button>
+                <button type="button" class="nav-tab" id="tab-manage" role="tab" aria-selected="false" aria-controls="panel-manage" data-tab="manage" tabindex="-1">
+                    <span aria-hidden="true">🗂️</span><span>Manage</span><span class="nav-badge" id="badgeManage" hidden>0</span>
+                </button>
+                <button type="button" class="nav-tab" id="tab-backup" role="tab" aria-selected="false" aria-controls="panel-backup" data-tab="backup" tabindex="-1">
+                    <span aria-hidden="true">☁️</span><span>Backup</span>
+                </button>
+                <button type="button" class="nav-tab" id="tab-look" role="tab" aria-selected="false" aria-controls="panel-look" data-tab="look" tabindex="-1">
+                    <span aria-hidden="true">🎨</span><span>Look</span>
+                </button>
             </div>
 
             <div class="controls-content" id="controlsContent">
-                <div class="filter-grid" id="controlsFilterGrid">
-                    <!-- Cloud Sync Panel -->
-                    <div class="cloud-sync-panel" id="cloudSyncPanel" style="margin-top: 5px; padding: 10px; background: rgba(0,0,0,0.2); border-radius: 12px; border: 1px solid var(--border-color);">
-                        <h3 style="margin-bottom: 8px; font-size: 15px;">☁ Cloud Sync (JSONBin)</h3>
-                        <input type="text" id="jsonbin-id" placeholder="Enter Bin ID" style="width: 100%; margin-bottom: 6px; box-sizing: border-box;">
-                        <input type="password" id="jsonbin-key" placeholder="Enter Master/Access Key" style="width: 100%; margin-bottom: 8px; box-sizing: border-box;">
-                        <div style="display: flex; gap: 6px; flex-wrap: wrap;">
-                            <button id="sync-push" class="btn" style="padding: 6px 12px; font-size: 13px;">Push ⬆</button>
-                            <button id="sync-pull" class="btn" style="padding: 6px 12px; font-size: 13px;">Pull ⬇️</button>
+                <div class="nav-stage" id="navStage">
+
+                    <!-- Filter -->
+                    <div class="nav-panel active" id="panel-filters" role="tabpanel" aria-labelledby="tab-filters">
+                        <div class="filter-grid">
+                            <select id="versionFilter">
+                                <option value="ALL">All Versions</option>
+                            </select>
+
+                            <select id="categoryFilter">
+                                <option value="ALL">All Categories</option>
+                            </select>
+
+                            <select id="tagFilter">
+                                <option value="ALL">All Variation Tags</option>
+                            </select>
+
+                            <select id="imageFilter">
+                                <option value="ALL">All Picture Status</option>
+                                <option value="HAS_IMAGE">With Picture</option>
+                                <option value="NO_IMAGE">Without Picture</option>
+                            </select>
                         </div>
-                        <small id="sync-status" style="display: block; margin-top: 6px; color: var(--text-sub);"></small>
+                        <button type="button" class="btn-secondary nav-clear" id="clearFiltersBtn" onclick="clearFilters()" hidden>✕ Clear filters</button>
                     </div>
-                </div>
-                
-                <div class="filter-grid" style="margin-top: 0;">
-                    <select id="versionFilter">
-                        <option value="ALL">All Versions</option>
-                    </select>
 
-                    <select id="categoryFilter">
-                        <option value="ALL">All Categories</option>
-                    </select>
-
-                    <select id="tagFilter">
-                        <option value="ALL">All Variation Tags</option>
-                    </select>
-
-                    <select id="imageFilter">
-                        <option value="ALL">All Picture Status</option>
-                        <option value="HAS_IMAGE">With Picture</option>
-                        <option value="NO_IMAGE">Without Picture</option>
-                    </select>
-                </div>
-
-                <div class="action-bar">
-                    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                        <button class="btn-secondary" id="bulkEditBtn" onclick="bulkEditOCs()">Bulk Edit Selected (0)</button>
-                        <button class="btn-danger" id="deleteSelectedBtn" onclick="deleteSelectedOCs()">Delete Selected (0)</button>
-                        <button class="btn-secondary" onclick="renameCategory()">Rename Category</button>
-                        <button class="btn-secondary" onclick="renameVersion()">Rename Version</button>
+                    <!-- Manage -->
+                    <div class="nav-panel" id="panel-manage" role="tabpanel" aria-labelledby="tab-manage">
+                        <p class="nav-hint">Tick the checkbox next to an OC name to select it, then edit or delete in bulk.</p>
+                        <div class="nav-actions">
+                            <button class="btn-secondary nav-action" id="bulkEditBtn" onclick="bulkEditOCs()"><span class="nav-ico" aria-hidden="true">✏️</span><span class="nav-label">Bulk Edit Selected (0)</span></button>
+                            <button class="btn-danger nav-action" id="deleteSelectedBtn" onclick="deleteSelectedOCs()"><span class="nav-ico" aria-hidden="true">🗑️</span><span class="nav-label">Delete Selected (0)</span></button>
+                            <button class="btn-secondary nav-action" onclick="renameCategory()"><span class="nav-ico" aria-hidden="true">🏷️</span><span class="nav-label">Rename Category</span></button>
+                            <button class="btn-secondary nav-action" onclick="renameVersion()"><span class="nav-ico" aria-hidden="true">🔖</span><span class="nav-label">Rename Version</span></button>
+                        </div>
                     </div>
-                    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                        <button class="btn-secondary" onclick="openPlacementModal()">📐 UI Layout</button>
-                        <button class="btn-secondary" onclick="openThemeModal()">🎨 Theme Settings</button>
-                        <button onclick="openModal()">+ Add New OC</button>
-                        <button class="btn-secondary" onclick="openCodeExportModal()">📤 Export Codes</button>
-                        <button class="btn-secondary" onclick="exportData()">Export Backup</button>
+
+                    <!-- Backup -->
+                    <div class="nav-panel" id="panel-backup" role="tabpanel" aria-labelledby="tab-backup">
+                        <div class="nav-actions">
+                            <button class="btn-secondary nav-action" onclick="openCodeExportModal()"><span class="nav-ico" aria-hidden="true">📤</span><span class="nav-label">Export Codes</span></button>
+                            <button class="btn-secondary nav-action" onclick="exportData()"><span class="nav-ico" aria-hidden="true">💾</span><span class="nav-label">Export Backup</span></button>
+                        </div>
+                        <div class="filter-grid" id="controlsFilterGrid">
+                            <!-- Cloud Sync Panel -->
+                            <div class="cloud-sync-panel" id="cloudSyncPanel" style="padding: 10px; background: rgba(0,0,0,0.2); border-radius: 12px; border: 1px solid var(--border-color);">
+                                <h3 style="margin-bottom: 8px; font-size: 15px;">☁ Cloud Sync (JSONBin)</h3>
+                                <input type="text" id="jsonbin-id" placeholder="Enter Bin ID" style="width: 100%; margin-bottom: 6px; box-sizing: border-box;">
+                                <input type="password" id="jsonbin-key" placeholder="Enter Master/Access Key" style="width: 100%; margin-bottom: 8px; box-sizing: border-box;">
+                                <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                                    <button id="sync-push" class="btn" style="padding: 6px 12px; font-size: 13px;">Push ⬆</button>
+                                    <button id="sync-pull" class="btn" style="padding: 6px 12px; font-size: 13px;">Pull ⬇️</button>
+                                </div>
+                                <small id="sync-status" style="display: block; margin-top: 6px; color: var(--text-sub);"></small>
+                            </div>
+                        </div>
                     </div>
+
+                    <!-- Look -->
+                    <div class="nav-panel" id="panel-look" role="tabpanel" aria-labelledby="tab-look">
+                        <div class="nav-actions">
+                            <button class="btn-secondary nav-action" onclick="openPlacementModal()"><span class="nav-ico" aria-hidden="true">📐</span><span class="nav-label">UI Layout</span></button>
+                            <button class="btn-secondary nav-action" onclick="openThemeModal()"><span class="nav-ico" aria-hidden="true">🎨</span><span class="nav-label">Theme Settings</span></button>
+                        </div>
+                    </div>
+
                 </div>
             </div>
         </div>
@@ -1410,6 +1686,39 @@
     </div>
 </div>
 
+<!-- Modal for Sharing an OC as a card (image + link) -->
+<div class="modal" id="shareModal" onclick="if(event.target===this) closeShareModal()">
+    <div class="modal-content appearance-glass">
+        <h2 style="margin: 0;">Share OC card</h2>
+        <div class="share-preview" id="sharePreview"><span class="share-loading">Drawing card…</span></div>
+        <div class="share-actions">
+            <button id="shareImgBtn" onclick="shareCardImage()">📷 Share image</button>
+            <button class="btn-secondary" id="shareLinkBtn" onclick="copyShareLink()">🔗 Copy link</button>
+            <button class="btn-secondary" onclick="copyShareCode()">📋 Copy code</button>
+        </div>
+        <p class="share-note" id="shareNote"></p>
+        <div class="modal-buttons" style="margin-top: 4px;">
+            <button class="btn-secondary" onclick="closeShareModal()">Close</button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal shown when someone opens a shared OC link -->
+<div class="modal" id="sharedViewModal" onclick="if(event.target===this) closeSharedView()">
+    <div class="modal-content appearance-glass">
+        <h2 style="margin: 0;">Shared OC</h2>
+        <div class="share-preview" id="sharedViewPreview"><span class="share-loading">Drawing card…</span></div>
+        <div class="share-actions">
+            <button onclick="copySharedCode()">📋 Copy code</button>
+            <button class="btn-secondary" id="sharedOfflineBtn" onclick="copySharedOffline()" hidden>⚡ Copy offline code</button>
+            <button class="btn-secondary" onclick="saveSharedOC()">➕ Add to my list</button>
+        </div>
+        <div class="modal-buttons" style="margin-top: 4px;">
+            <button class="btn-secondary" onclick="closeSharedView()">Close</button>
+        </div>
+    </div>
+</div>
+
 <!-- Modal for Exporting OC Codes as Text -->
 <div class="modal" id="codeExportModal" onclick="if(event.target===this) closeCodeExportModal()">
     <div class="modal-content appearance-glass" style="max-width: 620px;">
@@ -1508,14 +1817,13 @@
 
     function updateSelectedCount() {
         const count = selectedIndices.size;
-        const bulkBtn = document.getElementById("bulkEditBtn");
-        if (bulkBtn) bulkBtn.textContent = `Bulk Edit Selected (${count})`;
-        
-        const deleteBtn = document.getElementById("deleteSelectedBtn");
-        if (deleteBtn) deleteBtn.textContent = `Delete Selected (${count})`;
+        const bulkLabel = document.querySelector("#bulkEditBtn .nav-label");
+        if (bulkLabel) bulkLabel.textContent = `Bulk Edit Selected (${count})`;
 
-        const currentStats = statsDisplay.textContent.split('|')[0].trim();
-        statsDisplay.textContent = `${currentStats} | ${count} Selected`;
+        const deleteLabel = document.querySelector("#deleteSelectedBtn .nav-label");
+        if (deleteLabel) deleteLabel.textContent = `Delete Selected (${count})`;
+
+        setStats(null, null, count);
     }
 
     function getTagEmoji(tag) {
@@ -1542,13 +1850,12 @@
 
     function toggleHeaderControls() {
         const content = document.getElementById("controlsContent");
-        const btn = document.getElementById("toggleHeaderBtn");
         const isCollapsed = content.classList.contains("collapsed");
 
         if (isCollapsed) {
             isUnfoldingLock = true;
             content.classList.remove("collapsed");
-            btn.textContent = "Fold Menu 🔼";
+            setFoldUI(false);
             autoCollapseDisabled = true;
             wasAutoCollapsed = false;
             scrollDeltaSinceUnfold = 0;
@@ -1558,9 +1865,15 @@
             setTimeout(() => { isUnfoldingLock = false; }, 600);
         } else {
             content.classList.add("collapsed");
-            btn.textContent = "Unfold Menu 🔽";
+            setFoldUI(true);
             wasAutoCollapsed = false;
         }
+    }
+
+    function setFoldUI(collapsed) {
+        document.getElementById("headerControls").classList.toggle("is-collapsed", collapsed);
+        document.getElementById("toggleHeaderBtn").setAttribute("aria-expanded", String(!collapsed));
+        document.getElementById("foldLabel").textContent = collapsed ? "Unfold Menu" : "Fold Menu";
     }
 
     let isOverFilter = false;
@@ -1594,7 +1907,6 @@
         if (layoutSettings.autoCollapse === "disabled") return;
 
         const content = document.getElementById("controlsContent");
-        const btn = document.getElementById("toggleHeaderBtn");
         const activeEl = document.activeElement;
         const isInputFocused = content && content.contains(activeEl);
 
@@ -1605,7 +1917,7 @@
                 if (scrollingDown && currentScrollY > 40 && Math.abs(scrollDiff) > 2) {
                     if (content && !content.classList.contains("collapsed")) {
                         content.classList.add("collapsed");
-                        btn.textContent = "Unfold Menu 🔽";
+                        setFoldUI(true);
                         wasAutoCollapsed = true; 
                     }
                 }
@@ -1613,6 +1925,589 @@
         }
     }, { passive: true });
     
+
+    // --- Navigation box: tabs, stats, filter badge ---
+    const NAV_TABS = ["filters", "manage", "backup", "look"];
+    let currentNavTab = "filters";
+    let navHeightTimer = null;
+    const navStats = { shown: 0, total: 0, selected: 0 };
+
+    function prefersReducedMotion() {
+        return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    }
+
+    function bumpEl(el) {
+        el.classList.remove("bump");
+        void el.offsetWidth;
+        el.classList.add("bump");
+    }
+
+    function activeFilterCount() {
+        let n = 0;
+        [versionFilter, categoryFilter, tagFilter, imageFilter].forEach(sel => { if (sel.value !== "ALL") n++; });
+        if (searchInput.value.trim()) n++;
+        return n;
+    }
+
+    function setBadge(id, count) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const text = String(count);
+        const wasHidden = el.hidden;
+        el.hidden = count === 0;
+        if (count > 0 && (wasHidden || el.textContent !== text)) {
+            el.textContent = text;
+            bumpEl(el);
+        }
+    }
+
+    function setStats(shown, total, selected) {
+        if (shown !== null) { navStats.shown = shown; navStats.total = total; }
+        if (selected !== null) navStats.selected = selected;
+
+        const shownEl = document.getElementById("statShown");
+        const shownText = `${navStats.shown} / ${navStats.total} OCs`;
+        if (shownEl.dataset.value !== shownText) {
+            shownEl.dataset.value = shownText;
+            shownEl.innerHTML = `<span class="stat-prefix">Showing </span>${shownText}`;
+            bumpEl(shownEl);
+        }
+
+        const selEl = document.getElementById("statSelected");
+        const selText = `${navStats.selected} Selected`;
+        selEl.hidden = navStats.selected === 0;
+        if (navStats.selected > 0 && selEl.textContent !== selText) {
+            selEl.textContent = selText;
+            bumpEl(selEl);
+        }
+
+        const filters = activeFilterCount();
+        setBadge("badgeFilters", filters);
+        setBadge("badgeManage", navStats.selected);
+        document.getElementById("clearFiltersBtn").hidden = filters === 0;
+    }
+
+    function clearFilters() {
+        [versionFilter, categoryFilter, tagFilter, imageFilter].forEach(sel => { sel.value = "ALL"; });
+        searchInput.value = "";
+        render();
+    }
+
+    function positionNavIndicator() {
+        const tab = document.querySelector('.nav-tab[aria-selected="true"]');
+        const indicator = document.getElementById("navIndicator");
+        if (!tab || !indicator) return;
+        indicator.style.width = tab.offsetWidth + "px";
+        indicator.style.transform = `translateX(${tab.offsetLeft}px)`;
+        tab.scrollIntoView({ block: "nearest", inline: "nearest", behavior: prefersReducedMotion() ? "auto" : "smooth" });
+    }
+
+    function selectNavTab(name) {
+        const content = document.getElementById("controlsContent");
+        const wasCollapsed = content.classList.contains("collapsed");
+        if (wasCollapsed) toggleHeaderControls();
+        if (name === currentNavTab) return;
+
+        const stage = document.getElementById("navStage");
+        const dir = NAV_TABS.indexOf(name) > NAV_TABS.indexOf(currentNavTab) ? 1 : -1;
+        const animate = !wasCollapsed && !prefersReducedMotion();
+
+        const startHeight = stage.offsetHeight;
+        clearTimeout(navHeightTimer);
+        stage.style.height = "";
+        stage.classList.remove("animating");
+
+        document.querySelectorAll(".nav-tab").forEach(tab => {
+            const active = tab.dataset.tab === name;
+            tab.setAttribute("aria-selected", String(active));
+            tab.tabIndex = active ? 0 : -1;
+        });
+        document.getElementById(`panel-${currentNavTab}`).classList.remove("active");
+        stage.style.setProperty("--nav-shift", `${dir * 16}px`);
+        document.getElementById(`panel-${name}`).classList.add("active");
+        currentNavTab = name;
+        positionNavIndicator();
+
+        if (animate) {
+            const endHeight = stage.offsetHeight;
+            if (startHeight !== endHeight) {
+                stage.classList.add("animating");
+                stage.style.height = startHeight + "px";
+                void stage.offsetHeight;
+                stage.style.height = endHeight + "px";
+                navHeightTimer = setTimeout(() => {
+                    stage.style.height = "";
+                    stage.classList.remove("animating");
+                }, 380);
+            }
+        }
+    }
+
+    function initNavTabs() {
+        const tabs = document.getElementById("navTabs");
+        tabs.addEventListener("click", event => {
+            const tab = event.target.closest(".nav-tab");
+            if (tab) selectNavTab(tab.dataset.tab);
+        });
+        tabs.addEventListener("keydown", event => {
+            const keys = ["ArrowLeft", "ArrowRight", "Home", "End"];
+            if (!keys.includes(event.key)) return;
+            event.preventDefault();
+            let i = NAV_TABS.indexOf(currentNavTab);
+            if (event.key === "ArrowRight") i = (i + 1) % NAV_TABS.length;
+            if (event.key === "ArrowLeft") i = (i - 1 + NAV_TABS.length) % NAV_TABS.length;
+            if (event.key === "Home") i = 0;
+            if (event.key === "End") i = NAV_TABS.length - 1;
+            selectNavTab(NAV_TABS[i]);
+            document.getElementById(`tab-${NAV_TABS[i]}`).focus();
+        });
+
+        // Place the highlight without animating, then enable its slide
+        positionNavIndicator();
+        requestAnimationFrame(() => document.getElementById("navIndicator").classList.add("ready"));
+        if (window.ResizeObserver) new ResizeObserver(positionNavIndicator).observe(tabs);
+        if (document.fonts && document.fonts.ready) document.fonts.ready.then(positionNavIndicator);
+    }
+
+
+    // ===== Share card: image + link =====
+    const SHARE_FONT = '"Segoe UI", Roboto, Helvetica, Arial, sans-serif';
+    const SHARE_MONO = 'Consolas, "Courier New", monospace';
+    let shareState = null;      // { oc, blob, url, link, note }
+    let sharedViewOC = null;
+
+    function themeColors() {
+        const cs = getComputedStyle(document.documentElement);
+        const get = (name, fallback) => cs.getPropertyValue(name).trim() || fallback;
+        return {
+            bg: get("--bg-color", "#0f0c29"), grad: get("--bg-grad", "#24243e"),
+            card: get("--card-bg", "#1e293b"), text: get("--text-main", "#ffffff"),
+            sub: get("--text-sub", "#b8b8d0"), accent: get("--accent", "#ff758c")
+        };
+    }
+
+    function roundRectPath(ctx, x, y, w, h, r) {
+        r = Math.min(r, w / 2, h / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.arcTo(x + w, y, x + w, y + h, r);
+        ctx.arcTo(x + w, y + h, x, y + h, r);
+        ctx.arcTo(x, y + h, x, y, r);
+        ctx.arcTo(x, y, x + w, y, r);
+        ctx.closePath();
+    }
+
+    function fitText(ctx, text, maxW) {
+        if (ctx.measureText(text).width <= maxW) return text;
+        let t = text;
+        while (t.length > 1 && ctx.measureText(t + "…").width > maxW) t = t.slice(0, -1);
+        return t + "…";
+    }
+
+    function wrapLines(ctx, text, maxW, maxLines) {
+        const words = text.split(/\s+/).filter(Boolean);
+        const lines = [];
+        let line = "";
+        for (const word of words) {
+            const test = line ? line + " " + word : word;
+            if (ctx.measureText(test).width <= maxW || !line) line = test;
+            else { lines.push(line); line = word; }
+        }
+        if (line) lines.push(line);
+        if (lines.length > maxLines) {
+            lines.length = maxLines;
+            lines[maxLines - 1] = fitText(ctx, lines[maxLines - 1] + "…", maxW);
+        }
+        return lines.map(l => fitText(ctx, l, maxW));
+    }
+
+    function loadShareImage(src) {
+        return new Promise(resolve => {
+            if (!src) return resolve(null);
+            const img = new Image();
+            if (!src.startsWith("data:")) img.crossOrigin = "anonymous";
+            img.onload = () => resolve(img);
+            img.onerror = () => resolve(null);
+            img.src = src;
+        });
+    }
+
+    async function renderShareCanvas(oc) {
+        const c = themeColors();
+        const W = 1000, outer = 48, inner = 40;
+        const cardX = outer, cardW = W - outer * 2, contentX = cardX + inner, contentW = cardW - inner * 2;
+
+        const img = await loadShareImage(oc.image);
+        const hasPicture = Boolean(img);
+        const pictureH = hasPicture ? 420 : 200;
+
+        // Measuring pass
+        const m = document.createElement("canvas").getContext("2d");
+        m.font = `700 56px ${SHARE_FONT}`;
+        const nameLines = wrapLines(m, oc.name || "Unnamed OC", contentW, 2);
+
+        const badges = [{ text: "🏷️ " + (oc.version || "OC TEMPLATE"), kind: "ver" }, { text: "📂 " + (oc.category || "General"), kind: "cat" }];
+        (oc.tags || []).slice(0, 8).forEach(t => badges.push({ text: `${getTagEmoji(t)} ${t}`, kind: "tag" }));
+        m.font = `600 24px ${SHARE_FONT}`;
+        const rows = [];
+        let row = [], rowW = 0;
+        badges.forEach(b => {
+            b.text = fitText(m, b.text, contentW - 40);
+            b.w = m.measureText(b.text).width + 36;
+            if (row.length && rowW + b.w + 12 > contentW) { rows.push(row); row = []; rowW = 0; }
+            row.push(b); rowW += b.w + 12;
+        });
+        if (row.length) rows.push(row);
+
+        const hasOffline = Boolean(oc.offlineCode && oc.offlineCode.trim());
+        const nameBlockH = nameLines.length * 66;
+        const badgesH = rows.length * 52 + 8;
+        const codeBlockH = 34 + 124;
+        const offlineH = hasOffline ? 56 : 0;
+        const footerH = 56;
+
+        const cardH = inner + pictureH + 28 + nameBlockH + 10 + badgesH + 14 + codeBlockH + offlineH + 20 + footerH;
+        const H = cardH + outer * 2;
+
+        const canvas = document.createElement("canvas");
+        canvas.width = W; canvas.height = H;
+        const ctx = canvas.getContext("2d");
+
+        // Background
+        const bg = ctx.createLinearGradient(0, 0, W, H);
+        bg.addColorStop(0, c.bg); bg.addColorStop(1, c.grad);
+        ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+        const glow = ctx.createRadialGradient(W * 0.85, H * 0.1, 10, W * 0.85, H * 0.1, W * 0.7);
+        glow.addColorStop(0, c.accent + "55"); glow.addColorStop(1, "transparent");
+        ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H);
+
+        // Card
+        ctx.save();
+        ctx.shadowColor = "rgba(0,0,0,0.45)"; ctx.shadowBlur = 40; ctx.shadowOffsetY = 16;
+        roundRectPath(ctx, cardX, outer, cardW, cardH, 36);
+        ctx.fillStyle = c.card; ctx.fill();
+        ctx.restore();
+        roundRectPath(ctx, cardX, outer, cardW, cardH, 36);
+        ctx.strokeStyle = "rgba(255,255,255,0.18)"; ctx.lineWidth = 2; ctx.stroke();
+
+        // Picture
+        let y = outer + inner;
+        ctx.save();
+        roundRectPath(ctx, contentX, y, contentW, pictureH, 24);
+        ctx.clip();
+        if (hasPicture) {
+            ctx.fillStyle = "rgba(0,0,0,0.35)"; ctx.fillRect(contentX, y, contentW, pictureH);
+            const contain = oc.imageFit === "contain";
+            const scale = contain ? Math.min(contentW / img.width, pictureH / img.height) : Math.max(contentW / img.width, pictureH / img.height);
+            const dw = img.width * scale, dh = img.height * scale;
+            ctx.drawImage(img, contentX + (contentW - dw) / 2, y + (pictureH - dh) / 2, dw, dh);
+        } else {
+            const g = ctx.createLinearGradient(contentX, y, contentX + contentW, y + pictureH);
+            g.addColorStop(0, c.accent); g.addColorStop(1, c.grad);
+            ctx.fillStyle = g; ctx.fillRect(contentX, y, contentW, pictureH);
+            ctx.fillStyle = "rgba(255,255,255,0.85)";
+            ctx.font = `800 120px ${SHARE_FONT}`;
+            ctx.textAlign = "center"; ctx.textBaseline = "middle";
+            ctx.fillText((oc.name || "?").trim().charAt(0).toUpperCase(), contentX + contentW / 2, y + pictureH / 2 + 6);
+        }
+        ctx.restore();
+        y += pictureH + 28;
+
+        // Name
+        ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+        ctx.fillStyle = c.text; ctx.font = `700 56px ${SHARE_FONT}`;
+        nameLines.forEach((line, i) => ctx.fillText(line, contentX, y + 50 + i * 66));
+        y += nameBlockH + 10;
+
+        // Badges
+        ctx.font = `600 24px ${SHARE_FONT}`;
+        rows.forEach(r => {
+            let x = contentX;
+            r.forEach(b => {
+                roundRectPath(ctx, x, y, b.w, 44, 22);
+                ctx.fillStyle = b.kind === "tag" ? c.accent : b.kind === "ver" ? "rgba(46,204,113,0.22)" : "rgba(255,255,255,0.12)";
+                ctx.fill();
+                ctx.fillStyle = b.kind === "tag" ? "#ffffff" : c.text;
+                ctx.fillText(b.text, x + 18, y + 31);
+                x += b.w + 12;
+            });
+            y += 52;
+        });
+        y += 22;
+
+        // Online code
+        ctx.fillStyle = c.sub; ctx.font = `600 22px ${SHARE_FONT}`;
+        ctx.fillText("Online code", contentX, y + 18);
+        y += 34;
+        roundRectPath(ctx, contentX, y, contentW, 124, 20);
+        ctx.fillStyle = "rgba(56,189,248,0.12)"; ctx.fill();
+        ctx.setLineDash([12, 8]); ctx.strokeStyle = "rgba(56,189,248,0.6)"; ctx.lineWidth = 3; ctx.stroke(); ctx.setLineDash([]);
+        let size = 68;
+        const code = oc.code || "";
+        do { ctx.font = `700 ${size}px ${SHARE_MONO}`; size -= 4; } while (ctx.measureText(code).width > contentW - 48 && size > 24);
+        ctx.fillStyle = "#38bdf8"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText(code, contentX + contentW / 2, y + 64);
+        ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+        y += 124;
+
+        if (hasOffline) {
+            ctx.fillStyle = c.sub; ctx.font = `500 24px ${SHARE_FONT}`;
+            ctx.fillText(`⚡ Offline code available (${oc.offlineCode.trim().length} characters)`, contentX, y + 40);
+            y += offlineH;
+        }
+
+        // Footer
+        ctx.fillStyle = c.sub; ctx.font = `600 22px ${SHARE_FONT}`;
+        ctx.textAlign = "right";
+        ctx.fillText("OC Codes", contentX + contentW, outer + cardH - 30);
+        ctx.textAlign = "left";
+
+        return { canvas, pictureSkipped: Boolean(oc.image) && !hasPicture };
+    }
+
+    function canvasToBlob(canvas) {
+        return new Promise((resolve, reject) => {
+            try { canvas.toBlob(b => b ? resolve(b) : reject(new Error("empty")), "image/png"); }
+            catch (e) { reject(e); }
+        });
+    }
+
+    async function makeCardBlob(oc) {
+        let { canvas, pictureSkipped } = await renderShareCanvas(oc);
+        try {
+            return { blob: await canvasToBlob(canvas), pictureSkipped };
+        } catch (e) {
+            // The picture's host blocked cross-origin use; draw again without it
+            ({ canvas } = await renderShareCanvas({ ...oc, image: "" }));
+            return { blob: await canvasToBlob(canvas), pictureSkipped: true };
+        }
+    }
+
+    // --- link encoding ---
+    function bytesToB64Url(bytes) {
+        let bin = "";
+        bytes.forEach(b => bin += String.fromCharCode(b));
+        return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    }
+
+    function b64UrlToBytes(str) {
+        const b64 = str.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((str.length + 3) % 4);
+        const bin = atob(b64);
+        return Uint8Array.from(bin, ch => ch.charCodeAt(0));
+    }
+
+    async function pipeBytes(bytes, stream) {
+        const writer = stream.writable.getWriter();
+        writer.write(bytes); writer.close();
+        return new Uint8Array(await new Response(stream.readable).arrayBuffer());
+    }
+
+    async function buildShareLink(oc) {
+        const notes = [];
+        const data = { n: oc.name, c: oc.code };
+        if (oc.version) data.v = oc.version;
+        if (oc.category) data.g = oc.category;
+        if (oc.tags && oc.tags.length) data.t = oc.tags;
+        if (oc.imageFit) data.f = oc.imageFit;
+        if (/^https?:\/\//i.test(oc.image || "")) data.i = oc.image;
+        else if (oc.image) notes.push("The picture is stored on this device only, so the link can't include it. Share the image to send the picture.");
+        const offline = (oc.offlineCode || "").trim();
+        if (offline) {
+            if (offline.length <= 2000) data.o = offline;
+            else notes.push("The offline code is too long for a link, so it isn't included.");
+        }
+
+        let enc;
+        const raw = new TextEncoder().encode(JSON.stringify(data));
+        if (window.CompressionStream) enc = "z" + bytesToB64Url(await pipeBytes(raw, new CompressionStream("deflate-raw")));
+        else enc = "p" + bytesToB64Url(raw);
+
+        const base = location.href.split("#")[0];
+        if (location.protocol === "file:") notes.push("This link only works for other people once your site is hosted online.");
+        return { link: `${base}#share=${enc}`, notes };
+    }
+
+    function cleanShareText(value, max) {
+        return String(value == null ? "" : value).replace(/[<>"'`\\&]/g, "").replace(/\s+/g, " ").trim().slice(0, max);
+    }
+
+    function cleanShareUrl(value) {
+        if (typeof value !== "string" || value.length > 2000) return "";
+        if (!/^https?:\/\/[^\s"'<>`\\]+$/i.test(value)) return "";
+        try { return new URL(value).href.replace(/["'<>`]/g, ""); } catch (e) { return ""; }
+    }
+
+    async function decodeShareLink(hash) {
+        try {
+            const enc = hash.replace(/^#share=/, "");
+            const kind = enc[0];
+            let bytes = b64UrlToBytes(enc.slice(1));
+            if (kind === "z") {
+                if (!window.DecompressionStream) throw new Error("no decompression");
+                bytes = await pipeBytes(bytes, new DecompressionStream("deflate-raw"));
+            }
+            const d = JSON.parse(new TextDecoder().decode(bytes));
+            const oc = {
+                name: cleanShareText(d.n, 80),
+                code: cleanShareText(d.c, 40).toUpperCase(),
+                offlineCode: typeof d.o === "string" ? d.o.replace(/[<>]/g, "").trim().slice(0, 2000) : "",
+                image: cleanShareUrl(d.i),
+                imageFit: d.f === "contain" ? "contain" : "cover",
+                version: cleanShareText(d.v, 40),
+                category: cleanShareText(d.g, 40),
+                tags: Array.isArray(d.t) ? d.t.slice(0, 10).map(t => cleanShareText(t, 30)).filter(Boolean) : []
+            };
+            return oc.name && oc.code ? oc : null;
+        } catch (e) {
+            console.warn("Bad share link", e);
+            return null;
+        }
+    }
+
+    // --- share dialog (sender) ---
+    function setPreview(containerId, blob) {
+        const box = document.getElementById(containerId);
+        const url = URL.createObjectURL(blob);
+        box.innerHTML = "";
+        const im = document.createElement("img");
+        im.alt = "OC card preview";
+        im.src = url;
+        box.appendChild(im);
+        return url;
+    }
+
+    async function openShareModal(index) {
+        const oc = ocs[index];
+        if (!oc) return;
+        if (shareState && shareState.url) URL.revokeObjectURL(shareState.url);
+        shareState = { oc, blob: null, url: "", link: "", note: "" };
+
+        document.getElementById("sharePreview").innerHTML = '<span class="share-loading">Drawing card…</span>';
+        document.getElementById("shareNote").textContent = "";
+        document.getElementById("shareModal").style.display = "flex";
+
+        const canShareFiles = !!(navigator.canShare && navigator.canShare({ files: [new File([""], "a.png", { type: "image/png" })] }));
+        document.getElementById("shareImgBtn").textContent = canShareFiles ? "📷 Share image" : "⬇️ Save image";
+
+        const mine = shareState;
+        try {
+            const [{ blob, pictureSkipped }, { link, notes }] = await Promise.all([makeCardBlob(oc), buildShareLink(oc)]);
+            if (shareState !== mine) return;
+            mine.blob = blob; mine.link = link;
+            mine.url = setPreview("sharePreview", blob);
+            if (pictureSkipped) notes.unshift("The picture's host blocked it, so the card was drawn without the picture.");
+            document.getElementById("shareNote").textContent = notes.join(" ");
+        } catch (e) {
+            console.error(e);
+            document.getElementById("sharePreview").innerHTML = '<span class="share-loading">Couldn\'t draw the card. Try again.</span>';
+        }
+    }
+
+    function closeShareModal() {
+        document.getElementById("shareModal").style.display = "none";
+        if (shareState && shareState.url) URL.revokeObjectURL(shareState.url);
+        shareState = null;
+    }
+
+    function shareFileName(oc) {
+        return (oc.name || "oc").replace(/[^\w\-]+/g, "_").slice(0, 40) + "-card.png";
+    }
+
+    function downloadBlob(blob, filename) {
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    }
+
+    async function shareCardImage() {
+        if (!shareState || !shareState.blob) return showToast("Card is still drawing…");
+        const { oc, blob } = shareState;
+        const file = new File([blob], shareFileName(oc), { type: "image/png" });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+            try {
+                await navigator.share({ files: [file], title: oc.name, text: `${oc.name}: ${oc.code}` });
+                return;
+            } catch (e) {
+                if (e.name === "AbortError") return;
+            }
+        }
+        downloadBlob(blob, shareFileName(oc));
+        showToast("Card image saved!");
+    }
+
+    async function copyShareLink() {
+        if (!shareState || !shareState.link) return showToast("Link is still being made…");
+        try {
+            await navigator.clipboard.writeText(shareState.link);
+            showToast("Share link copied! 🔗");
+        } catch (e) {
+            window.prompt("Copy this link:", shareState.link);
+        }
+    }
+
+    function copyShareCode() {
+        if (shareState) copyCode(shareState.oc.code);
+    }
+
+    // --- shared link viewer (receiver) ---
+    async function openSharedFromHash() {
+        if (!location.hash.startsWith("#share=")) return;
+        const oc = await decodeShareLink(location.hash);
+        history.replaceState(null, "", location.href.split("#")[0]);
+        if (!oc) { showToast("That share link looks broken or incomplete."); return; }
+
+        sharedViewOC = oc;
+        document.getElementById("sharedViewPreview").innerHTML = '<span class="share-loading">Drawing card…</span>';
+        document.getElementById("sharedOfflineBtn").hidden = !oc.offlineCode;
+        document.getElementById("sharedViewModal").style.display = "flex";
+        try {
+            const { blob } = await makeCardBlob(oc);
+            setPreview("sharedViewPreview", blob);
+        } catch (e) {
+            document.getElementById("sharedViewPreview").innerHTML = '<span class="share-loading">Couldn\'t draw the card.</span>';
+        }
+    }
+
+    function closeSharedView() {
+        document.getElementById("sharedViewModal").style.display = "none";
+        sharedViewOC = null;
+    }
+
+    function copySharedCode() { if (sharedViewOC) copyCode(sharedViewOC.code); }
+
+    async function copySharedOffline() {
+        if (!sharedViewOC || !sharedViewOC.offlineCode) return;
+        try {
+            await navigator.clipboard.writeText(sharedViewOC.offlineCode);
+            showToast("Offline code copied! ⚡");
+        } catch (e) {
+            window.prompt("Copy the offline code:", sharedViewOC.offlineCode);
+        }
+    }
+
+    function saveSharedOC() {
+        if (!sharedViewOC) return;
+        if (ocs.some(o => o.code === sharedViewOC.code && o.name === sharedViewOC.name)) {
+            showToast("You already have this OC.");
+            return;
+        }
+        ocs.unshift({ ...sharedViewOC });
+        const shifted = new Set();
+        selectedIndices.forEach(idx => shifted.add(idx + 1));
+        selectedIndices = shifted;
+        saveToLocalStorage();
+        updateDropdowns();
+        render();
+        closeSharedView();
+        showToast("Added to your list! ✨");
+    }
+
+    window.addEventListener("hashchange", openSharedFromHash);
+
     function removePictureInput() {
         document.getElementById("inputImage").value = "";
         document.getElementById("inputFile").value = "";
@@ -1805,6 +2700,7 @@
                     </div>
 
                     <div class="modal-buttons" style="margin-top: auto; padding-top: 12px;">
+                        <button class="btn-secondary" onclick="openShareModal(${index})">📤 Share</button>
                         <button class="btn-secondary" onclick="editOCFromFullscreen(${index})">✏️ Edit OC</button>
                         <button class="btn-danger" onclick="deleteOCFromFullscreen(${index})">🗑️ Delete</button>
                         <button onclick="closeFullscreenModal()">Close</button>
@@ -1849,6 +2745,7 @@
                     <button class="btn-secondary" onclick="openFullscreenOC(${realIndex})">👁 Fullscreen</button>
                     <button class="btn-secondary" onclick="editOC(${realIndex})">✏️ Edit OC</button>
                     <button class="btn-secondary" onclick="copyCode('${oc.code}')">📋 Copy Code</button>
+                    <button class="btn-secondary" onclick="openShareModal(${realIndex})">📤 Share</button>
                     ${hasOffline ? `<button class="btn-secondary" onclick="copyOfflineCode(${realIndex}, event)">⚡ Copy Offline</button>` : ''}
                     <button class="btn-danger" onclick="deleteOC(${realIndex})">🗑️ Delete</button>
                 </div>
@@ -1857,6 +2754,7 @@
             <div class="card-actions">
                 <button class="btn-secondary" onclick="openFullscreenOC(${realIndex})">👁️ Fullscreen</button>
                 <button class="btn-secondary" onclick="editOC(${realIndex})">Edit</button>
+                <button class="btn-secondary" onclick="openShareModal(${realIndex})" title="Share as card image or link">📤 Share</button>
                 ${hasOffline ? `<button class="btn-secondary" onclick="copyOfflineCode(${realIndex}, event)">📋 Offline</button>` : ''}
                 <button class="btn-danger" onclick="deleteOC(${realIndex})">Delete</button>
             </div>
@@ -1956,7 +2854,7 @@
     function render() {
         const filtered = getFilteredOCs();
 
-        statsDisplay.textContent = `Showing ${filtered.length} / ${ocs.length} OCs | ${selectedIndices.size} Selected`;
+        setStats(filtered.length, ocs.length, selectedIndices.size);
         updateSelectedCount();
 
         if (filtered.length === 0) {
@@ -2588,7 +3486,7 @@
         for (const key of THEME_IMAGE_KEYS) {
             const original = theme[key];
             if (!isEmbeddedImage(original)) continue;
-            setSyncStatus("Uploading your wallpaper/texture into database...");
+            setSyncStatus("Uploading your wallpaper/texture so it can sync...");
             try {
                 const url = await hostEmbeddedImage(original);
                 theme[key] = url;
@@ -2596,7 +3494,7 @@
                 localStorage.setItem("gacha_theme", JSON.stringify(themeSettings));
                 applyTheme(themeSettings);
             } catch (error) {
-                console.warn("Couldn't upload theme image:", error);
+                console.warn("Could not upload theme image:", error);
                 theme[key] = "";
                 localOnly.push(key);
             }
@@ -2633,7 +3531,7 @@
             return null;
         }
         if (/[^\x21-\x7E]/.test(binId + apiKey)) {
-            setSyncStatus("Your Bin ID is unreadable. Check your JSONBin ID.", true);
+            setSyncStatus("Your Bin ID or Key contains an unusual character. Copy it again from JSONBin.", true);
             return null;
         }
         document.getElementById("jsonbin-id").value = binId;
@@ -2670,9 +3568,9 @@
             if (!response.ok) return { arrived: false, note: `Reading the bin also fails (${await describeCloudError(response)}).` };
             const result = await response.json();
             if ((result.record || result).lastUpdated === sentAt) return { arrived: true };
-            return { arrived: false, note: "Bin is readable but system cannot write your settings/codes. Check your settings/codes." };
+            return { arrived: false, note: "Reading your bin works, so only the upload is failing." };
         } catch (error) {
-            return { arrived: false, note: "Bin is unreadable, check your connection/turn off your adblocker." };
+            return { arrived: false, note: "Reading the bin fails too, so this browser or network isn't getting through to JSONBin." };
         }
     }
 
@@ -2696,7 +3594,7 @@
         setSyncStatus('Pushing offline codes & OCs to cloud...');
 
         const success = () => setSyncStatus(localOnly.length
-            ? `Synced (${size}), without your theme tho :< `
+            ? `Synced (${size}), but the wallpaper/texture upload failed, so it stays on this device only.`
             : `Successfully synced OCs, theme & layout to cloud! ✅ (${size})`, localOnly.length > 0);
 
         try {
@@ -2865,7 +3763,7 @@
             document.getElementById(inputId).value = await readThemeImage(file, maxSide);
         } catch (error) {
             console.error(error);
-            alert("Couldn't read the image. Please try a different file.");
+            alert("Couldn't read that image. Please try a different file.");
         }
     }
 
@@ -2981,7 +3879,9 @@
         updateDropdowns();
         applyTheme(themeSettings);
         applyPlacementSettings(layoutSettings);
+        initNavTabs();
         render();
+        openSharedFromHash();
 
         if (ocs.length === 0) {
             const mainGuideBtn = document.getElementById('mainGuideBtn');
