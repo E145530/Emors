@@ -1378,7 +1378,7 @@
                                 <h3 style="margin-bottom: 8px; font-size: 15px;">☁ Cloud Sync</h3>
                                 <form id="acct-signed-out" onsubmit="event.preventDefault(); signInAccount();">
                                     <input type="email" id="acct-email" placeholder="Email" autocomplete="email" required style="width: 100%; margin-bottom: 6px; box-sizing: border-box;">
-                                    <input type="password" id="acct-password" placeholder="Password (6+ characters)" autocomplete="current-password" minlength="6" required style="width: 100%; margin-bottom: 8px; box-sizing: border-box;">
+                                    <input type="password" id="acct-password" placeholder="Password" autocomplete="current-password" minlength="6" required style="width: 100%; margin-bottom: 8px; box-sizing: border-box;">
                                     <div style="display: flex; gap: 6px; flex-wrap: wrap;">
                                         <button type="submit" class="btn" style="padding: 6px 12px; font-size: 13px;">Retrieve Database</button>
                                         <button type="button" class="btn" style="padding: 6px 12px; font-size: 13px;" onclick="createAccount()">Create Database</button>
@@ -1393,10 +1393,19 @@
                                         <button type="button" class="btn" style="padding: 6px 12px; font-size: 13px;" onclick="pullFromAccount()">Pull ⬇️</button>
                                         <button type="button" class="btn-secondary" style="padding: 6px 12px; font-size: 13px;" onclick="signOutAccount()">Sign Out</button>
                                     </div>
+                                    <details id="acct-delete" style="margin-top: 8px;">
+                                        <summary style="cursor: pointer; font-size: 13px;">Delete my account</summary>
+                                        <form onsubmit="event.preventDefault(); deleteMyAccount();">
+                                            <small style="display: block; margin-top: 6px; color: var(--text-sub);">Permanently removes your account, cloud database and cloud pictures. Use "Export Backup" first.</small>
+                                            <input type="password" id="acct-delete-password" placeholder="Your password" autocomplete="current-password" required style="width: 100%; margin: 8px 0; box-sizing: border-box;">
+                                            <button type="submit" class="btn" style="padding: 6px 12px; font-size: 13px; background: #dc2626; color: #fff;">Delete Account Forever</button>
+                                        </form>
+                                    </details>
                                 </div>
                                 <button type="button" class="btn-secondary" id="adminOpenBtn" style="margin-top: 8px; padding: 6px 12px; font-size: 13px;" onclick="openAdmin()" hidden>🛡️ Admin Dashboard</button>
                                 <form id="acct-recovery" hidden onsubmit="event.preventDefault(); saveNewPassword();">
-                                    <input type="password" id="acct-new-password" placeholder="New password (6+ characters)" autocomplete="new-password" minlength="6" required style="width: 100%; margin: 8px 0; box-sizing: border-box;">
+                                    <input type="password" id="acct-new-password" placeholder="New password (8+, letters and numbers)" autocomplete="new-password" minlength="8" required style="width: 100%; margin: 8px 0; box-sizing: border-box;">
+                                    <input type="text" id="acct-recovery-code" placeholder="6-digit authenticator code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" hidden style="width: 100%; margin-bottom: 8px; box-sizing: border-box;">
                                     <button type="submit" class="btn" style="padding: 6px 12px; font-size: 13px;">Save New Password</button>
                                 </form>
                                 <details id="jsonbin-section" style="margin-top: 10px;">
@@ -1499,7 +1508,9 @@
         <div class="guide-section">
             <h4>☁️ Save/Load Data</h4>
             <p>• Open Menu, then Backup. In the Cloud Sync panel, enter an email and password and click "Retrieve Database". "Push⬆️" saves your OCs codes, your theme settings and your UI layout preferences; "Pull⬇️" loads them all.</p>
-            <p>• The site admin can view and delete data and pictures saved in email databases, and can block accounts.</p>
+            <p>• New passwords need at least 8 characters, with both letters and numbers.</p>
+            <p>• To remove your account, sign in, open "Delete my account" in the Cloud Sync panel and enter your password. Export a backup first.</p>
+            <p>• The site admin can view and delete OCs, data and pictures saved in email databases, and can block accounts temporarily or permanently.</p>
         </div>
 
         <div class="modal-buttons" style="margin-top: 10px;">
@@ -1525,7 +1536,8 @@
 
         <div class="guide-section">
             <h4>👀 Who can see it</h4>
-            <p>• Only the website publisher and administrator ( myself,Emor ) can see account emails and sign-in dates, view and delete saved databases and pictures, and block accounts.</p>
+            <p>• Only the website publisher and administrator ( myself,Emor ) can see account emails and sign-in dates, view and delete saved databases, individual OCs and pictures, and block accounts temporarily or permanently. A blocked user can see the reason given.</p>
+            <p>• Admin deletions, blocks and unblocks are recorded in a private log with the account email, and that record is kept even if the account is later deleted.</p>
             <p>• Uploaded pictures can be opened by anyone who has the picture link.</p>
             <p>• Anyone who has your shared link or card can see the contents of it ( such as the picture and the OC code ).</p>
         </div>
@@ -1552,6 +1564,7 @@
 
         <div class="guide-section">
             <h4>📮 Concerns, reports and deletion requests</h4>
+            <p>• You can delete your own account from the Cloud Sync panel. Blocked accounts must ask the administrator.</p>
             <p>• Give a little feedback on my Facebook account <strong>Adolescent Daa Emortion</strong> to report a bug or content, ask what is saved about you, ask for your account or data to be deleted, or appeal a block.</p>
             <p>• Include what happened and any related link. For account requests, include your account email. <strong>Never send your password or API key to anyone.</strong></p>
         </div>
@@ -1571,7 +1584,8 @@
         <div id="adminBody" style="display: flex; flex-direction: column; gap: 10px;"></div>
         <div class="modal-buttons">
             <button type="button" class="btn-secondary" id="adminBackBtn" onclick="showAdminUsers()" hidden>← All Users</button>
-            <button type="button" class="btn-secondary" onclick="showAdminUsers()">Refresh List</button>
+            <button type="button" class="btn-secondary" onclick="showAdminUsers()">👥 Users</button>
+            <button type="button" class="btn-secondary" onclick="showAdminLog()">🧾 Activity Log</button>
             <button type="button" onclick="closeAdmin()">Close</button>
         </div>
     </div>
@@ -3748,38 +3762,167 @@
         document.getElementById("adminBody").replaceChildren();
     }
 
+    function setAdminView(title, canGoBack, nodes) {
+        document.getElementById("adminTitle").textContent = title;
+        document.getElementById("adminBackBtn").hidden = !canGoBack;
+        document.getElementById("adminBody").replaceChildren(...nodes);
+    }
+
+    // Admin tools need two-step verification; the database refuses them without it
+    async function ensureAdminMfa(client, next) {
+        const level = await client.auth.mfa.getAuthenticatorAssuranceLevel();
+        if (level.error) throw level.error;
+        if (level.data.currentLevel === "aal2") return true;
+        const factors = await client.auth.mfa.listFactors();
+        if (factors.error) throw factors.error;
+        const verified = factors.data.totp.find(f => f.status === "verified");
+        const nodes = [];
+        let factorId = verified && verified.id;
+        if (!factorId) {
+            for (const f of factors.data.all.filter(f => f.status !== "verified")) await client.auth.mfa.unenroll({ factorId: f.id });
+            const { data, error } = await client.auth.mfa.enroll({ factorType: "totp" });
+            if (error) throw error;
+            factorId = data.id;
+            const qr = adminImage(data.totp.qr_code, 180);
+            qr.style.cssText += "background: #fff; padding: 8px; align-self: center;";
+            qr.alt = "QR code for your authenticator app";
+            nodes.push(
+                adminEl("div", "Set up two-step verification: scan this with an authenticator app (such as Google Authenticator), then type the 6-digit code."),
+                qr,
+                adminEl("div", `Setup key: ${data.totp.secret}`, "font-size: 12px; overflow-wrap: anywhere; user-select: all;"),
+                adminEl("div", "Keep this setup key somewhere safe and private, in case you lose your phone.", "font-size: 12px; color: var(--text-sub);")
+            );
+        } else {
+            nodes.push(adminEl("div", "Enter the 6-digit code from your authenticator app."));
+        }
+        const form = adminEl("form", "", "display: flex; gap: 8px; flex-wrap: wrap;");
+        const code = adminEl("input", "", "flex: 1; min-width: 140px;");
+        code.type = "text";
+        code.inputMode = "numeric";
+        code.autocomplete = "one-time-code";
+        code.maxLength = 6;
+        code.required = true;
+        code.placeholder = "123456";
+        const submit = adminEl("button", "Verify", "padding: 6px 16px;");
+        form.append(code, submit);
+        form.onsubmit = event => {
+            event.preventDefault();
+            runAdmin("Checking code...", async c => {
+                const { error } = await c.auth.mfa.challengeAndVerify({ factorId, code: code.value.trim() });
+                if (error) throw error;
+                setAdminStatus("");
+                await next(c);
+            });
+        };
+        nodes.push(form);
+        setAdminView("🔐 Two-Step Verification", false, nodes);
+        setAdminStatus("");
+        return false;
+    }
+
+    let adminUsers = [];
+    const adminFilters = { search: "", show: "all", sort: "newest" };
+    const adminDate = value => value ? new Date(value).toLocaleString() : "never";
+    const SUB = "font-size: 12px; color: var(--text-sub);";
+
+    function adminSelect(label, options, value) {
+        const select = adminEl("select", "", "padding: 8px 34px 8px 12px;");
+        select.setAttribute("aria-label", label);
+        for (const [v, text] of options) select.add(new Option(text, v));
+        select.value = value;
+        return select;
+    }
+
     async function loadAdminUsers(client) {
+        if (!await ensureAdminMfa(client, loadAdminUsers)) return;
         const { data, error } = await client.rpc("admin_list_users");
         if (error) throw error;
-        const body = document.getElementById("adminBody");
-        document.getElementById("adminTitle").textContent = "🛡️ Admin Dashboard";
-        document.getElementById("adminBackBtn").hidden = true;
+        adminUsers = data;
         const total = key => data.reduce((sum, u) => sum + Number(u[key] || 0), 0);
         const summary = adminBox();
         summary.textContent = `${data.length} user(s) · ${total("oc_count")} OCs · ${total("image_count")} pictures · ${formatSize(total("image_bytes"))} picture storage · ${formatSize(total("data_bytes"))} database data`;
-        const date = value => value ? new Date(value).toLocaleString() : "never";
-        body.replaceChildren(summary, ...data.map(user => {
-            const box = adminBox();
-            box.append(
-                adminEl("strong", `${user.email}${user.is_admin ? " (admin)" : ""}${user.blocked ? " ⛔ blocked" : ""}`),
-                adminEl("div", `Joined ${date(user.created_at)} · Last sign-in ${date(user.last_sign_in_at)}`, "font-size: 12px; color: var(--text-sub);"),
-                adminEl("div", `${user.oc_count} OCs · ${user.image_count} pictures (${formatSize(Number(user.image_bytes))}) · Last push ${date(user.last_push)}`, "font-size: 12px; color: var(--text-sub);")
-            );
-            const actions = adminEl("div", "", "display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px;");
-            actions.append(
-                adminButton("View", () => showAdminUser(user)),
-                adminButton("Delete Database", () => deleteUserDatabase(user), true),
-                adminButton("Delete Pictures", () => deleteUserPictures(user), true)
-            );
-            if (!user.is_admin) actions.append(adminButton(user.blocked ? "Unblock" : "Block", () => toggleBlock(user), !user.blocked));
-            box.append(actions);
-            return box;
-        }));
+
+        const controls = adminEl("div", "", "display: flex; flex-wrap: wrap; gap: 8px;");
+        const search = adminEl("input", "", "flex: 1; min-width: 160px;");
+        search.type = "text";
+        search.placeholder = "Search by email...";
+        search.setAttribute("aria-label", "Search by email");
+        search.value = adminFilters.search;
+        const show = adminSelect("Show", [["all", "All users"], ["blocked", "Blocked"], ["data", "Has OCs"], ["empty", "No OCs"]], adminFilters.show);
+        const sort = adminSelect("Sort by", [["newest", "Newest"], ["active", "Last sign-in"], ["storage", "Most storage"], ["ocs", "Most OCs"]], adminFilters.sort);
+        const list = adminEl("div", "", "display: flex; flex-direction: column; gap: 10px;");
+        const update = () => {
+            Object.assign(adminFilters, { search: search.value, show: show.value, sort: sort.value });
+            renderAdminList(list);
+        };
+        search.oninput = update;
+        show.onchange = sort.onchange = update;
+        controls.append(search, show, sort);
+        setAdminView("🛡️ Admin Dashboard", false, [summary, controls, list]);
+        renderAdminList(list);
+    }
+
+    function renderAdminList(list) {
+        const query = adminFilters.search.trim().toLowerCase();
+        const keep = { all: () => true, blocked: u => u.blocked, data: u => u.oc_count > 0, empty: u => !u.oc_count }[adminFilters.show];
+        const time = value => value ? Date.parse(value) : 0;
+        const rank = {
+            newest: u => time(u.created_at),
+            active: u => time(u.last_sign_in_at),
+            storage: u => Number(u.image_bytes) + Number(u.data_bytes),
+            ocs: u => u.oc_count
+        }[adminFilters.sort];
+        const shown = adminUsers.filter(u => String(u.email || "").toLowerCase().includes(query) && keep(u)).sort((a, b) => rank(b) - rank(a));
+        list.replaceChildren(...shown.map(adminUserCard));
+        if (!shown.length) list.append(adminEl("div", "No users match.", SUB));
+    }
+
+    function adminUserCard(user) {
+        const box = adminBox();
+        box.append(
+            adminEl("strong", `${user.email}${user.is_admin ? " (admin)" : ""}${user.blocked ? " ⛔ blocked" : ""}`),
+            adminEl("div", `Joined ${adminDate(user.created_at)} · Last sign-in ${adminDate(user.last_sign_in_at)}`, SUB),
+            adminEl("div", `${user.oc_count} OCs · ${user.image_count} pictures (${formatSize(Number(user.image_bytes))}) · Last push ${adminDate(user.last_push)}`, SUB)
+        );
+        if (user.blocked) box.append(adminEl("div", `Blocked ${user.blocked_until ? "until " + adminDate(user.blocked_until) : "permanently"}${user.block_reason ? " · Reason: " + user.block_reason : ""}`, "font-size: 12px; color: #f87171;"));
+        const actions = adminEl("div", "", "display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px;");
+        actions.append(
+            adminButton("View", () => showAdminUser(user)),
+            adminButton("Delete Database", () => deleteUserDatabase(user), true),
+            adminButton("Delete Pictures", () => deleteUserPictures(user), true)
+        );
+        if (!user.is_admin) {
+            actions.append(user.blocked
+                ? adminButton("Unblock", () => unblockUser(user))
+                : adminButton("Block...", () => showBlockForm(user, box), true));
+        }
+        box.append(actions);
+        return box;
     }
 
     function showAdminUsers() {
         runAdmin("Loading users...", async client => {
             await loadAdminUsers(client);
+            if (document.getElementById("adminTitle").textContent.includes("Dashboard")) setAdminStatus("");
+        });
+    }
+
+    function showAdminLog() {
+        runAdmin("Loading activity...", async function load(client) {
+            if (!await ensureAdminMfa(client, load)) return;
+            const { data, error } = await client.rpc("admin_list_log");
+            if (error) throw error;
+            const nodes = data.map(entry => {
+                const box = adminBox();
+                box.append(
+                    adminEl("strong", `${entry.action}${entry.target_email ? " · " + entry.target_email : ""}`),
+                    adminEl("div", `${adminDate(entry.at)} · by ${entry.admin_email || "unknown"}`, SUB)
+                );
+                if (entry.details) box.append(adminEl("div", entry.details, "font-size: 12px;"));
+                return box;
+            });
+            if (!nodes.length) nodes.push(adminEl("div", "No admin actions recorded yet.", SUB));
+            setAdminView("🧾 Activity Log (latest 200)", true, nodes);
             setAdminStatus("");
         });
     }
@@ -3804,42 +3947,77 @@
 
     function showAdminUser(user) {
         runAdmin("Loading database...", async client => {
-            const { data, error } = await client.from("oc_databases").select("data").eq("user_id", user.user_id).maybeSingle();
-            if (error) throw error;
-            const files = await listUserPictures(client, user.user_id);
-            const list = data && Array.isArray(data.data.ocs) ? data.data.ocs : [];
-            document.getElementById("adminTitle").textContent = user.email;
-            document.getElementById("adminBackBtn").hidden = false;
-
-            const nodes = [adminEl("h4", `OCs (${list.length})`, "margin: 0;")];
-            for (const oc of list) {
-                const box = adminBox();
-                box.style.display = "flex";
-                box.style.gap = "10px";
-                const info = adminEl("div", "", "min-width: 0; flex: 1;");
-                info.append(adminEl("strong", String(oc.name || "")), adminEl("div", String(oc.code || ""), "font-size: 13px;"));
-                if (oc.offlineCode) {
-                    const details = adminEl("details", "", "font-size: 12px;");
-                    details.append(adminEl("summary", "Offline code"), adminEl("pre", String(oc.offlineCode), "white-space: pre-wrap; max-height: 120px; overflow: auto;"));
-                    info.append(details);
-                }
-                box.append(adminImage(String(oc.image || ""), 56), info);
-                nodes.push(box);
-            }
-
-            nodes.push(adminEl("h4", `Stored pictures (${files.length})`, "margin: 0;"));
-            const gallery = adminEl("div", "", "display: flex; flex-wrap: wrap; gap: 10px;");
-            for (const path of files) {
-                const item = adminEl("div", "", "display: flex; flex-direction: column; gap: 4px; align-items: center;");
-                item.append(
-                    adminImage(client.storage.from(IMAGE_BUCKET).getPublicUrl(path).data.publicUrl, 84),
-                    adminButton("Delete", () => deleteOnePicture(path, item), true)
-                );
-                gallery.append(item);
-            }
-            nodes.push(gallery);
-            document.getElementById("adminBody").replaceChildren(...nodes);
+            await loadAdminUser(client, user);
             setAdminStatus("");
+        });
+    }
+
+    async function loadAdminUser(client, user) {
+        const { data, error } = await client.from("oc_databases").select("data, updated_at").eq("user_id", user.user_id).maybeSingle();
+        if (error) throw error;
+        const files = await listUserPictures(client, user.user_id);
+        const list = data && Array.isArray(data.data.ocs) ? data.data.ocs : [];
+        const nodes = [adminEl("h4", `OCs (${list.length})`, "margin: 0;")];
+        const checks = [];
+        const bar = adminEl("div", "", "display: flex; flex-wrap: wrap; gap: 10px; align-items: center;");
+        const allLabel = adminEl("label", "", "display: flex; gap: 6px; align-items: center; font-size: 13px;");
+        const all = adminEl("input");
+        all.type = "checkbox";
+        allLabel.append(all, "Select all");
+        const picked = () => checks.flatMap((check, i) => check.checked ? [i] : []);
+        const remove = adminButton("Delete Selected (0)", () => deleteSelectedOcs(user, picked(), data.updated_at), true);
+        const refresh = () => {
+            const n = picked().length;
+            remove.textContent = `Delete Selected (${n})`;
+            remove.disabled = !n;
+            all.checked = n > 0 && n === checks.length;
+        };
+        all.onchange = () => { checks.forEach(check => check.checked = all.checked); refresh(); };
+        bar.append(allLabel, remove);
+        if (list.length) nodes.push(bar);
+        for (const item of list) {
+            const oc = item || {};
+            const box = adminBox();
+            box.style.display = "flex";
+            box.style.gap = "10px";
+            const check = adminEl("input", "", "align-self: center; flex: none; width: 18px; height: 18px;");
+            check.type = "checkbox";
+            check.setAttribute("aria-label", `Select ${oc.name || "unnamed OC"}`);
+            check.onchange = refresh;
+            checks.push(check);
+            const info = adminEl("div", "", "min-width: 0; flex: 1;");
+            info.append(adminEl("strong", String(oc.name || "")), adminEl("div", String(oc.code || ""), "font-size: 13px;"));
+            if (oc.offlineCode) {
+                const details = adminEl("details", "", "font-size: 12px;");
+                details.append(adminEl("summary", "Offline code"), adminEl("pre", String(oc.offlineCode), "white-space: pre-wrap; max-height: 120px; overflow: auto;"));
+                info.append(details);
+            }
+            box.append(check, adminImage(String(oc.image || ""), 56), info);
+            nodes.push(box);
+        }
+        refresh();
+
+        nodes.push(adminEl("h4", `Stored pictures (${files.length})`, "margin: 0;"));
+        const gallery = adminEl("div", "", "display: flex; flex-wrap: wrap; gap: 10px;");
+        for (const path of files) {
+            const item = adminEl("div", "", "display: flex; flex-direction: column; gap: 4px; align-items: center;");
+            item.append(
+                adminImage(client.storage.from(IMAGE_BUCKET).getPublicUrl(path).data.publicUrl, 84),
+                adminButton("Delete", () => deleteOnePicture(path, item), true)
+            );
+            gallery.append(item);
+        }
+        nodes.push(gallery);
+        setAdminView(user.email, true, nodes);
+    }
+
+    function deleteSelectedOcs(user, positions, seen) {
+        if (!positions.length || !confirm(`Permanently delete ${positions.length} OC(s) from ${user.email}'s database?`)) return;
+        runAdmin("Deleting OCs...", async client => {
+            const { data, error } = await client.rpc("admin_delete_ocs", { target: user.user_id, positions, seen });
+            if (error) throw error;
+            await loadAdminUser(client, user);
+            setAdminStatus(`${data} OC(s) deleted.`);
         });
     }
 
@@ -3881,14 +4059,77 @@
         });
     }
 
-    function toggleBlock(user) {
-        const block = !user.blocked;
-        if (!confirm(block ? `Block ${user.email} from saving and uploading?` : `Unblock ${user.email}?`)) return;
-        runAdmin(block ? "Blocking..." : "Unblocking...", async client => {
-            const { error } = await client.rpc("admin_set_blocked", { target: user.user_id, block });
+    function showBlockForm(user, box) {
+        if (box.querySelector("form")) return;
+        const form = adminEl("form", "", "display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px;");
+        const length = adminSelect("Block length", [["1", "1 hour"], ["24", "1 day"], ["168", "7 days"], ["720", "30 days"], ["", "Permanent"]], "24");
+        const reason = adminEl("input", "", "flex: 1; min-width: 180px;");
+        reason.type = "text";
+        reason.maxLength = 300;
+        reason.placeholder = "Reason (the user can see this)";
+        const submit = adminEl("button", "Confirm Block", "padding: 6px 12px; font-size: 13px; background: #dc2626; color: #fff;");
+        form.append(length, reason, submit, adminButton("Cancel", () => form.remove()));
+        form.onsubmit = event => {
+            event.preventDefault();
+            const until = length.value ? new Date(Date.now() + Number(length.value) * 3600000).toISOString() : null;
+            if (!confirm(`Block ${user.email} from saving and uploading (${length.selectedOptions[0].text})?`)) return;
+            runAdmin("Blocking...", async client => {
+                const { error } = await client.rpc("admin_set_blocked", { target: user.user_id, block: true, reason: reason.value, until });
+                if (error) throw error;
+                await loadAdminUsers(client);
+                setAdminStatus("Account blocked.");
+            });
+        };
+        box.append(form);
+    }
+
+    function unblockUser(user) {
+        if (!confirm(`Unblock ${user.email}?`)) return;
+        runAdmin("Unblocking...", async client => {
+            const { error } = await client.rpc("admin_set_blocked", { target: user.user_id, block: false });
             if (error) throw error;
             await loadAdminUsers(client);
-            setAdminStatus(block ? "Account blocked." : "Account unblocked.");
+            setAdminStatus("Account unblocked.");
+        });
+    }
+
+    async function blockMessage(client) {
+        const { data, error } = await client.rpc("my_block");
+        if (error || !data || !data.length) return "";
+        const { reason, blocked_until } = data[0];
+        return `This account is blocked ${blocked_until ? "until " + new Date(blocked_until).toLocaleString() : "permanently"}.${reason ? " Reason: " + reason : ""}`;
+    }
+
+    function passwordProblem(password) {
+        return password.length >= 8 && /\p{L}/u.test(password) && /\d/.test(password)
+            ? "" : "Use at least 8 characters, with both letters and numbers.";
+    }
+
+    function deleteMyAccount() {
+        const input = document.getElementById("acct-delete-password");
+        const password = input.value;
+        runAccountAction("Checking your account...", async client => {
+            const user = await requireUser(client);
+            const admin = await client.rpc("am_i_admin");
+            if (admin.error) throw admin.error;
+            if (admin.data) throw new Error("Admin accounts can't be deleted here.");
+            // A fresh password sign-in proves it's really the owner
+            const login = await client.auth.signInWithPassword({ email: user.email, password });
+            if (login.error) throw login.error;
+            input.value = "";
+            const blocked = await blockMessage(client);
+            if (blocked) throw new Error(`${blocked} Contact the administrator to delete it.`);
+            if (!confirm(`Permanently delete the account ${user.email}, its cloud database and cloud pictures? Pictures stored there will stop showing, even on this device. This can't be undone.`)) {
+                return setSyncStatus("Account deletion cancelled.");
+            }
+            setSyncStatus("Deleting your account...");
+            await removePictures(client, await listUserPictures(client, user.id));
+            const { error } = await client.rpc("delete_my_account");
+            if (error) throw error;
+            localStorage.removeItem(seenKey(user.id));
+            await client.auth.signOut({ scope: "local" });
+            document.getElementById("acct-delete").open = false;
+            setSyncStatus("Your account was deleted. OCs saved on this device are still here.");
         });
     }
 
@@ -3907,9 +4148,12 @@
             await action(await getSupabase());
         } catch (error) {
             console.error(error);
-            setSyncStatus(/row-level security/i.test(error.message)
-                ? "This account isn't allowed to save right now. It may have been blocked."
-                : error.message || "Something went wrong.", true);
+            let message = error.message || "Something went wrong.";
+            if (/row-level security/i.test(message)) {
+                const blocked = await getSupabase().then(blockMessage).catch(() => "");
+                message = blocked || "This account isn't allowed to save right now.";
+            }
+            setSyncStatus(message, true);
         } finally {
             accountBusy = false;
         }
@@ -3930,6 +4174,8 @@
     function createAccount() {
         const login = readLogin();
         if (!login) return;
+        const problem = passwordProblem(login.password);
+        if (problem) return setSyncStatus(problem, true);
         runAccountAction("Creating your database...", async client => {
             const { data, error } = await client.auth.signUp({ ...login, options: { emailRedirectTo: appUrl() } });
             if (error) throw error;
@@ -3950,7 +4196,8 @@
             const { error } = await client.auth.signInWithPassword(login);
             if (error) throw error;
             document.getElementById("acct-password").value = "";
-            setSyncStatus("Signed in! Pull loads your database, Push saves to it.");
+            const blocked = await blockMessage(client);
+            setSyncStatus(blocked || "Signed in! Pull loads your database, Push saves to it.", !!blocked);
         });
     }
 
@@ -3966,7 +4213,21 @@
 
     function saveNewPassword() {
         const password = document.getElementById("acct-new-password").value;
+        const problem = passwordProblem(password);
+        if (problem) return setSyncStatus(problem, true);
         runAccountAction("Saving new password...", async client => {
+            const level = await client.auth.mfa.getAuthenticatorAssuranceLevel();
+            if (level.error) throw level.error;
+            if (level.data.nextLevel === "aal2" && level.data.currentLevel !== "aal2") {
+                const codeInput = document.getElementById("acct-recovery-code");
+                codeInput.hidden = false;
+                if (!codeInput.value.trim()) throw new Error("Enter your authenticator code, then save again.");
+                const factors = await client.auth.mfa.listFactors();
+                if (factors.error) throw factors.error;
+                const verified = await client.auth.mfa.challengeAndVerify({ factorId: factors.data.totp[0].id, code: codeInput.value.trim() });
+                if (verified.error) throw verified.error;
+                codeInput.value = "";
+            }
             const { error } = await client.auth.updateUser({ password });
             if (error) throw error;
             document.getElementById("acct-new-password").value = "";
