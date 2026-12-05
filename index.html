@@ -1379,6 +1379,7 @@
                                 <form id="acct-signed-out" onsubmit="event.preventDefault(); signInAccount();">
                                     <input type="email" id="acct-email" placeholder="Email" autocomplete="email" required style="width: 100%; margin-bottom: 6px; box-sizing: border-box;">
                                     <input type="password" id="acct-password" placeholder="Password" autocomplete="current-password" minlength="6" required style="width: 100%; margin-bottom: 8px; box-sizing: border-box;">
+                                    <div class="password-rules" data-for="acct-password" data-title="New passwords need:" hidden></div>
                                     <div style="display: flex; gap: 6px; flex-wrap: wrap;">
                                         <button type="submit" class="btn" style="padding: 6px 12px; font-size: 13px;">Retrieve Database</button>
                                         <button type="button" class="btn" style="padding: 6px 12px; font-size: 13px;" onclick="createAccount()">Create Database</button>
@@ -1404,7 +1405,8 @@
                                 </div>
                                 <button type="button" class="btn-secondary" id="adminOpenBtn" style="margin-top: 8px; padding: 6px 12px; font-size: 13px;" onclick="openAdmin()" hidden>🛡️ Admin Dashboard</button>
                                 <form id="acct-recovery" hidden onsubmit="event.preventDefault(); saveNewPassword();">
-                                    <input type="password" id="acct-new-password" placeholder="New password (8+, letters and numbers)" autocomplete="new-password" minlength="8" required style="width: 100%; margin: 8px 0; box-sizing: border-box;">
+                                    <input type="password" id="acct-new-password" placeholder="New password (8+, Aa, 0-9, symbol)" autocomplete="new-password" minlength="8" required style="width: 100%; margin: 8px 0; box-sizing: border-box;">
+                                    <div class="password-rules" data-for="acct-new-password" data-title="Your new password needs:" hidden></div>
                                     <input type="text" id="acct-recovery-code" placeholder="6-digit authenticator code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" hidden style="width: 100%; margin-bottom: 8px; box-sizing: border-box;">
                                     <button type="submit" class="btn" style="padding: 6px 12px; font-size: 13px;">Save New Password</button>
                                 </form>
@@ -1508,7 +1510,7 @@
         <div class="guide-section">
             <h4>☁️ Save/Load Data</h4>
             <p>• Open Menu, then Backup. In the Cloud Sync panel, enter an email and password and click "Retrieve Database". "Push⬆️" saves your OCs codes, your theme settings and your UI layout preferences; "Pull⬇️" loads them all.</p>
-            <p>• New passwords need at least 8 characters, with both letters and numbers.</p>
+            <p>• New passwords need at least 8 characters, with an uppercase letter, a lowercase letter, a number and a symbol (such as ! @ # ?).</p>
             <p>• To remove your account, sign in, open "Delete my account" in the Cloud Sync panel and enter your password. Export a backup first.</p>
             <p>• The site admin can view and delete OCs, data and pictures saved in email databases, and can block accounts temporarily or permanently.</p>
         </div>
@@ -4100,9 +4102,37 @@
         return `This account is blocked ${blocked_until ? "until " + new Date(blocked_until).toLocaleString() : "permanently"}.${reason ? " Reason: " + reason : ""}`;
     }
 
+    // Same character sets Supabase uses for its own password rules
+    const PASSWORD_RULES = [
+        ["At least 8 characters", p => p.length >= 8],
+        ["An uppercase letter (A-Z)", p => /[A-Z]/.test(p)],
+        ["A lowercase letter (a-z)", p => /[a-z]/.test(p)],
+        ["A number (0-9)", p => /\d/.test(p)],
+        ["A symbol (such as ! @ # ?)", p => /[!@#$%^&*()_+\-=\[\]{};'\\:"|<>?,.\/`~]/.test(p)]
+    ];
+
+    // Live checklist under each password box, shown while it's in use
+    function initPasswordRules() {
+        for (const box of document.querySelectorAll(".password-rules")) {
+            const input = document.getElementById(box.dataset.for);
+            box.style.cssText = "font-size: 12px; margin: 0 0 8px; color: var(--text-sub);";
+            const update = () => {
+                box.hidden = !input.value && document.activeElement !== input;
+                box.replaceChildren(adminEl("div", box.dataset.title), ...PASSWORD_RULES.map(([label, ok]) => {
+                    const met = ok(input.value);
+                    return adminEl("div", `${met ? "✅" : "⬜"} ${label}`, met ? "color: #4ade80;" : "");
+                }));
+            };
+            for (const type of ["input", "focus", "blur"]) input.addEventListener(type, update);
+            // Clears the list after the box is emptied by code
+            input.form.addEventListener("submit", () => setTimeout(update, 1500));
+        }
+    }
+    initPasswordRules();
+
     function passwordProblem(password) {
-        return password.length >= 8 && /\p{L}/u.test(password) && /\d/.test(password)
-            ? "" : "Use at least 8 characters, with both letters and numbers.";
+        const strong = PASSWORD_RULES.every(([, ok]) => ok(password));
+        return strong ? "" : "Use at least 8 characters, with uppercase and lowercase letters, a number and a symbol (such as ! @ # ?).";
     }
 
     function deleteMyAccount() {
