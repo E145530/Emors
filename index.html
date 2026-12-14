@@ -3,6 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- Security: limits where scripts, forms and plugins may come from. Inline script stays allowed because the app uses inline handlers. -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; connect-src 'self' https: data: blob: wss://*.supabase.co; object-src 'none'; base-uri 'none'; form-action 'self'; worker-src 'self'; manifest-src 'self'">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
     <title>Emor's Gacha Life Codes Manager</title>
     <!-- PWA -->
     <link rel="manifest" href="manifest.webmanifest">
@@ -1889,6 +1892,11 @@
         cloudSyncPos: "top"
     };
 
+    // Escapes text for safe use inside HTML text and quoted attributes
+    const esc = value => String(value == null ? "" : value).replace(/[&<>"']/g, ch => (
+        { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]
+    ));
+
     let ocs = JSON.parse(localStorage.getItem("gacha_ocs")) || [];
     let themeSettings = JSON.parse(localStorage.getItem("gacha_theme")) || PRESET_THEMES.default;
     let layoutSettings = JSON.parse(localStorage.getItem("gacha_layout")) || DEFAULT_LAYOUT;
@@ -2653,12 +2661,12 @@
         const tags = [...new Set(ocs.flatMap(o => o.tags || []).filter(Boolean))].sort();
 
         tagFilter.innerHTML = '<option value="ALL">All Variation Tags</option>' + 
-            tags.map(t => `<option value="${t}">${t}</option>`).join('');
+            tags.map(t => `<option value="${esc(t)}">${esc(t)}</option>`).join('');
 
         if (tags.includes(currentTag)) tagFilter.value = currentTag;
 
         const tagSelect = document.getElementById("inputTagSelect");
-        tagSelect.innerHTML = '<option value="">-- Choose Existing Tag to Add --</option>' + tags.map(t => `<option value="${t}">${t}</option>`).join('');
+        tagSelect.innerHTML = '<option value="">-- Choose Existing Tag to Add --</option>' + tags.map(t => `<option value="${esc(t)}">${esc(t)}</option>`).join('');
     }
 
     function appendSelectedTag(selectEl) {
@@ -2714,7 +2722,7 @@
         const container = document.getElementById("fullscreenModalContent");
 
         const imgSrc = oc.image || PH_FULL_NONE;
-        const imgFit = oc.imageFit || 'cover';
+        const imgFit = oc.imageFit === 'contain' ? 'contain' : 'cover';
         const hasOffline = Boolean(oc.offlineCode && oc.offlineCode.trim());
 
         container.innerHTML = `
@@ -2722,20 +2730,20 @@
             
             <div class="fullscreen-card-body">
                 <div>
-                    <img class="fullscreen-img" src="${imgSrc}" alt="${oc.name}" style="object-fit: ${imgFit};" onclick="toggleFullscreenImgFit(this)" title="Click image to toggle fit mode" onerror="this.onerror=null; this.src=PH_FULL_ERROR">
+                    <img class="fullscreen-img" src="${esc(imgSrc)}" alt="${esc(oc.name)}" style="object-fit: ${imgFit};" onclick="toggleFullscreenImgFit(this)" title="Click image to toggle fit mode" onerror="this.onerror=null; this.src=PH_FULL_ERROR">
                     <small style="display: block; text-align: center; color: var(--text-sub); margin-top: 6px;">💡 Click image to toggle fit mode</small>
                 </div>
                 <div style="display: flex; flex-direction: column; gap: 12px;">
-                    <h2 style="margin: 0; font-size: 24px; color: var(--text-main);">${oc.name}</h2>
+                    <h2 style="margin: 0; font-size: 24px; color: var(--text-main);">${esc(oc.name)}</h2>
                     
                     <div class="badge-container">
-                        ${(oc.tags || []).map(t => `<span class="badge" style="background:var(--accent); color:#ffffff;">${getTagEmoji(t)}${t}</span>`).join('')}
+                        ${(oc.tags || []).map(t => `<span class="badge" style="background:var(--accent); color:#ffffff;">${getTagEmoji(t)}${esc(t)}</span>`).join('')}
                     </div>
 
                     <div style="margin-top: 4px;">
                         <label style="font-size: 12px; color: var(--text-sub); font-weight: 600;">ONLINE CODE (9-CHAR):</label>
-                        <div class="oc-code" onclick="copyCode('${oc.code}')" title="Click to copy online code">
-                            ${oc.code}
+                        <div class="oc-code" onclick="copyCode(ocs[${index}].code)" title="Click to copy online code">
+                            ${esc(oc.code)}
                         </div>
                     </div>
 
@@ -2751,7 +2759,7 @@
                             ` : ''}
                         </div>
                         ${hasOffline ? `
-                            <textarea class="offline-code-box" readonly onclick="this.select()" title="Click to select all text">${oc.offlineCode}</textarea>
+                            <textarea class="offline-code-box" readonly onclick="this.select()" title="Click to select all text">${esc(oc.offlineCode)}</textarea>
                         ` : `
                             <div style="font-size: 13px; color: var(--text-sub); font-style: italic; background: rgba(0,0,0,0.2); padding: 10px; border-radius: 8px;">
                                 No offline code set. Click "Edit OC" below to add an offline code.
@@ -2794,7 +2802,7 @@
         const isImgBottom = layoutSettings.cardImagePos === 'bottom';
         const isMenuBtn = layoutSettings.cardDensity === 'menu-button';
         const imgSrc = oc.image || PH_CARD_NONE;
-        const imgFitStyle = oc.imageFit || 'cover';
+        const imgFitStyle = oc.imageFit === 'contain' ? 'contain' : 'cover';
         const hasOffline = Boolean(oc.offlineCode && oc.offlineCode.trim());
         const isChecked = selectedIndices.has(realIndex) ? 'checked' : '';
 
@@ -2804,7 +2812,7 @@
                 <div class="action-menu-dropdown">
                     <button class="btn-secondary" onclick="openFullscreenOC(${realIndex})">👁 Fullscreen</button>
                     <button class="btn-secondary" onclick="editOC(${realIndex})">✏️ Edit OC</button>
-                    <button class="btn-secondary" onclick="copyCode('${oc.code}')">📋 Copy Code</button>
+                    <button class="btn-secondary" onclick="copyCode(ocs[${realIndex}].code)">📋 Copy Code</button>
                     <button class="btn-secondary" onclick="openShareModal(${realIndex})">📤 Share</button>
                     ${hasOffline ? `<button class="btn-secondary" onclick="copyOfflineCode(${realIndex}, event)">⚡ Copy Offline</button>` : ''}
                     <button class="btn-danger" onclick="deleteOC(${realIndex})">🗑️ Delete</button>
@@ -2823,7 +2831,7 @@
         const offlineBarHTML = hasOffline ? `
             <div class="offline-code-bar" style="margin-top: 6px; display: flex; align-items: center; justify-content: space-between; gap: 6px; background: rgba(0,0,0,0.25); padding: 4px 8px; border-radius: 8px; border: 1px dashed var(--border-color);">
                 <span style="font-family: monospace; font-size: 11px; color: #38bdf8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 120px; cursor: pointer;" onclick="openFullscreenOC(${realIndex})" title="Click to view fullscreen">
-                    ⚡ ${oc.offlineCode.substring(0, 12)}...
+                    ⚡ ${esc(oc.offlineCode.substring(0, 12))}...
                 </span>
                 <button type="button" class="btn-secondary" style="padding: 2px 8px; font-size: 10px; border-radius: 12px; white-space: nowrap;" onclick="copyOfflineCode(${realIndex}, event)" title="Copy full offline code">
                     📋 Copy
@@ -2834,17 +2842,17 @@
         return `
             <div class="card ${isImgBottom ? 'img-bottom' : ''}">
                 <div>
-                    <img class="oc-image" src="${imgSrc}" alt="${oc.name}" style="object-fit: ${imgFitStyle};" onclick="openFullscreenOC(${realIndex})" title="Click to view full screen" onerror="this.onerror=null; this.src=PH_CARD_ERROR">
+                    <img class="oc-image" src="${esc(imgSrc)}" alt="${esc(oc.name)}" style="object-fit: ${imgFitStyle};" onclick="openFullscreenOC(${realIndex})" title="Click to view full screen" onerror="this.onerror=null; this.src=PH_CARD_ERROR">
                     <div class="card-header">
-                        <h3 class="oc-name">${oc.name}</h3>
+                        <h3 class="oc-name">${esc(oc.name)}</h3>
                         <input type="checkbox" class="oc-select" value="${realIndex}" ${isChecked} onchange="toggleSelectOC(${realIndex}, this.checked)">
                     </div>
-                    <div class="oc-code" onclick="copyCode('${oc.code}')" title="Click to copy online code">
-                        ${oc.code}
+                    <div class="oc-code" onclick="copyCode(ocs[${realIndex}].code)" title="Click to copy online code">
+                        ${esc(oc.code)}
                     </div>
                     ${offlineBarHTML}
                     <div class="badge-container">
-                        ${(oc.tags || []).map(t => `<span class="badge" style="background:var(--accent); color:#ffffff;">${getTagEmoji(t)}${t}</span>`).join('')}
+                        ${(oc.tags || []).map(t => `<span class="badge" style="background:var(--accent); color:#ffffff;">${getTagEmoji(t)}${esc(t)}</span>`).join('')}
                     </div>
                 </div>
                 ${actionsHTML}
@@ -2925,9 +2933,9 @@
                         <span>🔖 Directory Root / Tags (${tags.length} Tag Folders)</span>
                     </div>
                     ${tags.map(t => `
-                        <div class="folder-row" onclick="openExplorerTag('${t}')">
+                        <div class="folder-row" data-tag="${esc(t)}" onclick="openExplorerTag(this.dataset.tag)">
                             <span style="display:flex; align-items:center; gap:10px;">
-                                <span style="font-size:20px;">🔖</span> <strong>${t}</strong>
+                                <span style="font-size:20px;">🔖</span> <strong>${esc(t)}</strong>
                             </span>
                             <span class="stats">${hierarchy[t].length} item(s) ➔</span>
                         </div>
@@ -2940,7 +2948,7 @@
 
                 ocGrid.innerHTML = `
                     <div class="explorer-bar">
-                        <span>📄 / ${selectedTag} (${uniqueOCs.length} OCs)</span>
+                        <span>📄 / ${esc(selectedTag)} (${uniqueOCs.length} OCs)</span>
                     </div>
                     <div class="folder-row folder-row-up" onclick="navigateExplorerUp()">
                         <span style="display:flex; align-items:center; gap:10px; color:var(--accent);">
@@ -2976,9 +2984,9 @@
                     return `
                         <div class="tree-child-node">
                             <div class="tree-leaf-pill">
-                                <img src="${imgSrc}" style="width: 26px; height: 26px; border-radius: 50%; object-fit: cover; cursor: pointer; border: 1px solid var(--accent);" onclick="openFullscreenOC(${realIdx})" title="Click to view full screen" onerror="this.onerror=null; this.src=PH_THUMB">
-                                <strong style="cursor: pointer;" onclick="openFullscreenOC(${realIdx})" title="Click to view full screen">${oc.name}</strong> 
-                                <span style="font-family:monospace; color:#38bdf8; cursor:pointer;" onclick="copyCode('${oc.code}')" title="Copy online code">${oc.code}</span>
+                                <img src="${esc(imgSrc)}" style="width: 26px; height: 26px; border-radius: 50%; object-fit: cover; cursor: pointer; border: 1px solid var(--accent);" onclick="openFullscreenOC(${realIdx})" title="Click to view full screen" onerror="this.onerror=null; this.src=PH_THUMB">
+                                <strong style="cursor: pointer;" onclick="openFullscreenOC(${realIdx})" title="Click to view full screen">${esc(oc.name)}</strong> 
+                                <span style="font-family:monospace; color:#38bdf8; cursor:pointer;" onclick="copyCode(ocs[${realIdx}].code)" title="Copy online code">${esc(oc.code)}</span>
                                 ${oc.offlineCode ? `<button class="btn-secondary" style="padding: 2px 8px; font-size: 10px;" onclick="copyOfflineCode(${realIdx}, event)" title="Copy offline code">📋 Copy Offline</button>` : ''}
                             </div>
                         </div>
@@ -2988,7 +2996,7 @@
                 return `
                     <div class="tree-branch-group">
                         <div class="tree-root-node" onclick="toggleTreeBranch('tree-tag-${tagIdx}')">
-                            🔖 ${tagName} (${ocsList.length}) 🔽
+                            🔖 ${esc(tagName)} (${ocsList.length}) 🔽
                         </div>
                         <div class="tree-children-container" id="tree-tag-${tagIdx}">
                             ${ocPillsHTML}
@@ -3615,13 +3623,16 @@
         const cloudLayout = parsedData.layout || null;
 
         if (Array.isArray(cloudOcs)) {
-            ocs = cloudOcs.map(oc => ({
-                code: oc.code || '',
-                offlineCode: oc.offlineCode || '',
-                name: oc.name || '',
-                image: oc.image || '',
-                imageFit: oc.imageFit || 'cover',
-                tags: Array.isArray(oc.tags) ? oc.tags : []
+            // Cloud data is untrusted: keep only the expected types and picture address kinds
+            const asText = v => typeof v === 'string' ? v : '';
+            const asImage = v => (typeof v === 'string' && /^(https?:\/\/|data:image\/)/i.test(v)) ? v : '';
+            ocs = cloudOcs.filter(oc => oc && typeof oc === 'object').map(oc => ({
+                code: asText(oc.code),
+                offlineCode: asText(oc.offlineCode),
+                name: asText(oc.name),
+                image: asImage(oc.image),
+                imageFit: oc.imageFit === 'contain' ? 'contain' : 'cover',
+                tags: Array.isArray(oc.tags) ? oc.tags.filter(t => typeof t === 'string') : []
             }));
             selectedIndices.clear();
             saveToLocalStorage();
@@ -3660,6 +3671,8 @@
     const SUPABASE_URL = "https://yycksvmywyzpknswfioe.supabase.co";
     const SUPABASE_KEY = "sb_publishable_az_Cw-2I81rh7LstZsbJaQ_mtUVTDmp";
     const SUPABASE_LIB = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js";
+    // Paste the script's SHA-384 hash here (format: "sha384-...") to make the browser refuse a tampered copy.
+    const SUPABASE_LIB_SRI = "";
     let supabasePromise = null;
     let accountUser = null;
     let accountBusy = false;
@@ -3670,6 +3683,7 @@
             supabasePromise = new Promise((resolve, reject) => {
                 const script = document.createElement("script");
                 script.src = SUPABASE_LIB;
+                if (SUPABASE_LIB_SRI) { script.integrity = SUPABASE_LIB_SRI; script.crossOrigin = "anonymous"; }
                 script.onload = () => {
                     const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
                     client.auth.onAuthStateChange((event, session) => {
