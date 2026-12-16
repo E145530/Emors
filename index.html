@@ -1374,6 +1374,8 @@
                         <div class="nav-actions">
                             <button class="btn-secondary nav-action" onclick="openCodeExportModal()"><span class="nav-ico" aria-hidden="true">📤</span><span class="nav-label">Export Codes</span></button>
                             <button class="btn-secondary nav-action" onclick="exportData()"><span class="nav-ico" aria-hidden="true">💾</span><span class="nav-label">Export Backup</span></button>
+                            <button class="btn-secondary nav-action" onclick="document.getElementById('importFile').click()"><span class="nav-ico" aria-hidden="true">📥</span><span class="nav-label">Import Backup</span></button>
+                            <input type="file" id="importFile" accept=".json,application/json" onchange="importData(this)" hidden>
                         </div>
                         <div class="filter-grid" id="controlsFilterGrid">
                             <!-- Cloud Sync Panel -->
@@ -3160,6 +3162,51 @@
         downloadAnchor.remove();
     }
 
+    // Adds the OCs from a backup file. Nothing already on this device is removed or changed.
+    async function importData(input) {
+        const file = input.files[0];
+        input.value = ""; // lets the same file be picked again
+        if (!file) return;
+
+        let list;
+        try {
+            list = JSON.parse((await file.text()).replace(/^\uFEFF/, ""));
+        } catch (error) {
+            alert("That file couldn't be read. Pick an oc_codes_backup.json file.");
+            return;
+        }
+        if (!Array.isArray(list)) {
+            alert("That isn't an OC backup file.");
+            return;
+        }
+
+        const keyOf = oc => JSON.stringify([oc.code, oc.name, oc.offlineCode]);
+        const seen = new Set(ocs.map(keyOf));
+        const added = list.map(cleanOC).filter(oc => {
+            if (!oc || (!oc.code && !oc.name && !oc.offlineCode) || seen.has(keyOf(oc))) return false;
+            seen.add(keyOf(oc));
+            return true;
+        });
+        if (!added.length) {
+            alert("No new OCs found in that file.");
+            return;
+        }
+        if (!confirm(`Add ${added.length} OC(s) from this backup?`)) return;
+
+        const previous = ocs;
+        ocs = ocs.concat(added); // added at the end, so ticked cards keep their positions
+        try {
+            saveToLocalStorage();
+        } catch (error) {
+            ocs = previous;
+            alert("Not enough storage on this device to import that backup.");
+            return;
+        }
+        updateDropdowns();
+        render();
+        setSyncStatus(`Imported ${added.length} OC(s)! 💾`);
+    }
+
     // --- Text export: name + code + offline code ---
     function getExportList(scope) {
         if (scope === "selected") {
@@ -3617,23 +3664,28 @@
         }
     }
 
+    // Backup files and cloud data are untrusted: keep only the expected types and picture address kinds
+    function cleanOC(oc) {
+        if (!oc || typeof oc !== 'object') return null;
+        const asText = v => typeof v === 'string' ? v : '';
+        const asImage = v => (typeof v === 'string' && /^(https?:\/\/|data:image\/)/i.test(v)) ? v : '';
+        return {
+            code: asText(oc.code),
+            offlineCode: asText(oc.offlineCode),
+            name: asText(oc.name),
+            image: asImage(oc.image),
+            imageFit: oc.imageFit === 'contain' ? 'contain' : 'cover',
+            tags: Array.isArray(oc.tags) ? oc.tags.filter(t => typeof t === 'string') : []
+        };
+    }
+
     function applyCloudData(parsedData) {
         const cloudOcs = parsedData.ocs || parsedData; 
         const cloudSettings = parsedData.settings || null;
         const cloudLayout = parsedData.layout || null;
 
         if (Array.isArray(cloudOcs)) {
-            // Cloud data is untrusted: keep only the expected types and picture address kinds
-            const asText = v => typeof v === 'string' ? v : '';
-            const asImage = v => (typeof v === 'string' && /^(https?:\/\/|data:image\/)/i.test(v)) ? v : '';
-            ocs = cloudOcs.filter(oc => oc && typeof oc === 'object').map(oc => ({
-                code: asText(oc.code),
-                offlineCode: asText(oc.offlineCode),
-                name: asText(oc.name),
-                image: asImage(oc.image),
-                imageFit: oc.imageFit === 'contain' ? 'contain' : 'cover',
-                tags: Array.isArray(oc.tags) ? oc.tags.filter(t => typeof t === 'string') : []
-            }));
+            ocs = cloudOcs.map(cleanOC).filter(Boolean);
             selectedIndices.clear();
             saveToLocalStorage();
         }
